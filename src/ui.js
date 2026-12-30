@@ -23,7 +23,7 @@ function renderNoteActions(list) {
 }
 // 説明を畳む（ショーと、縦向きのスマホでの機種ごとの動きのカード）。スマホでは説明カードが画面の半分を占めて、夜空や機体がほとんど残らない
 // 機種のカードは、縦向きのスマホでは要点（いまの状態・最初の段落の2行）とボタンだけで出す。⌄で全文を開くと、次のカードからも開いて出す
-const ALT_NOTE_RE = /^(mn5|mavic|m4|pd6b|wt)-/;
+const ALT_NOTE_RE = /^(mn5|mavic|m4|pd6b|wt|fz)-/;
 const altNoteCompact = (kind) => typeof IS_ALT !== 'undefined' && IS_ALT && ALT_NOTE_RE.test(kind || '') && matchMedia('(max-width: 760px) and (min-height: 481px)').matches;
 function setNoteMini(on) {
   const card = $('#noteCard'), b = $('#noteMini');
@@ -103,14 +103,14 @@ function setDepth(d) {
 $('#depthSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setDepth(b.dataset.d); });
 
 // ---------- モード / 分解 / モーター ----------
-function setMode(m) { const was = S.mode; S.mode = m; segSet($('#modeSeg'), 'mode', m); applyMode(); applyBlueprint(); if (m !== was) { if (m === 'cut') { setView('inside'); showToast('断面: モーター1つとバッテリーを半分に切った断面を見ています'); } else showToast({ normal: 'ふつうの見え方', xray: 'すけて見る: 外側を透かして中の部品が見えます', wire: '線だけ: 形の輪郭だけを見ます', blueprint: `設計図: ${LIST_ORDER.length}部品をすべて見た人だけの見え方です` }[m]); } }
+function setMode(m) { const was = S.mode; S.mode = m; segSet($('#modeSeg'), 'mode', m); applyMode(); applyBlueprint(); if (m !== was) { if (m === 'cut') { setView('inside'); showToast(IS_FZ ? '断面: カウルを外し、エンジンと燃料タンクを半分に切った断面を見ています' : '断面: モーター1つとバッテリーを半分に切った断面を見ています'); } else showToast({ normal: 'ふつうの見え方', xray: 'すけて見る: 外側を透かして中の部品が見えます', wire: '線だけ: 形の輪郭だけを見ます', blueprint: `設計図: ${LIST_ORDER.length}部品をすべて見た人だけの見え方です` }[m]); } }
 $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
 const explodeEl = $('#explode');
 explodeEl.addEventListener('input', () => { S.explodeAt = performance.now(); S.explode = explodeEl.value / 100; S.explodeT = S.explode; $('#explodeVal').textContent = explodeEl.value + '%'; explodePullBack(); S.shadowDirty = S.csDirty = true; });
 function explodePullBack() { if (S.explode < 0.35 || S.explodedCam) return; S.explodedCam = true; S.explodeFrame = true; }
 function setExplode(v) { S.explode = v; S.explodeAt = performance.now(); explodeEl.value = Math.round(v * 100); $('#explodeVal').textContent = Math.round(v * 100) + '%'; explodePullBack(); }
 function setPower(p, silent) { if (p > 0 && altBlockPower()) return; S.power = p; segSet($('#powerSeg'), 'p', p); const b = $('#powerBtn'); b.textContent = p > 0 ? t('stop') : t('power'); b.classList.toggle('primary', p === 0); syncBodyMode();
-  if (p > 0 && !silent && !store.get('coachFlick') && S.tab === 'fly') setTimeout(() => { if (S.power > 0 && body.mode === 'free') showCoach('機体をはじいてみよう', '浮いている機体を指やマウスでさっとはじくと、傾いたぶんを頭脳（FC）がモーターの速さで直します。', null, () => store.set('coachFlick', '1')); }, 2500); }
+  if (p > 0 && !silent && !store.get('coachFlick') && S.tab === 'fly') setTimeout(() => { if (S.power > 0 && body.mode === 'free') showCoach('機体をはじいてみよう', '浮いている機体を指やマウスでさっとはじくと、傾いたぶんを頭脳（FC）が' + (IS_FZ ? '羽根の角度' : 'モーターの速さ') + 'で直します。', null, () => store.set('coachFlick', '1')); }, 2500); }
 $('#powerBtn').addEventListener('click', () => setPower(S.power > 0 ? 0 : (S.depth === 'full' ? (parseFloat($('#powerSeg .on')?.dataset.p) || 0.5) : 0.5)));
 $('#powerSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPower(parseFloat(b.dataset.p)); });
 function syncBodyMode() {
@@ -129,7 +129,7 @@ function setFlight(f) {
   else if ($('#noteCard').dataset.kind === 'flight') renderNote(null);
 }
 $('#flightChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setFlight(S.flight === b.dataset.f ? null : b.dataset.f); });
-function updateFlightTab() { const tab = $('#fnTab'); if (!tab) return; const mean = Math.max(1, D.motors.reduce((a, m) => a + m.pct, 0) / D.motors.length); tab.innerHTML = D.motors.map((mo, i) => { const pct = Math.round(mo.pct); const cls = mo.pct > mean * 1.03 ? 'up' : mo.pct < mean * 0.97 ? 'down' : ''; return `<div class="${cls}"><b>${MOTOR_INFO[i].id} ${pct}%</b>${MOTOR_INFO[i].pos} · ${MOTOR_INFO[i].dir === 'CW' ? '↻' : '↺'}${MOTOR_INFO[i].dir}</div>`; }).join(''); }
+function updateFlightTab() { const tab = $('#fnTab'); if (!tab) return; if (IS_FZ) { const h = fzFlightTab(); if (tab._h !== h) tab.innerHTML = tab._h = h; return; } const mean = Math.max(1, D.motors.reduce((a, m) => a + m.pct, 0) / D.motors.length); tab.innerHTML = D.motors.map((mo, i) => { const pct = Math.round(mo.pct); const cls = mo.pct > mean * 1.03 ? 'up' : mo.pct < mean * 0.97 ? 'down' : ''; return `<div class="${cls}"><b>${MOTOR_INFO[i].id} ${pct}%</b>${MOTOR_INFO[i].pos} · ${MOTOR_INFO[i].dir === 'CW' ? '↻' : '↺'}${MOTOR_INFO[i].dir}</div>`; }).join(''); }
 // トグル
 document.addEventListener('click', e => {
   const b = e.target.closest('.tgl'); if (!b) return;
@@ -138,9 +138,9 @@ document.addEventListener('click', e => {
   if (t === 'labels') { S.labels = on; S.labelsTouched = true; }
   else if (t === 'arrows') { S.arrows = on; if (on) showLegend(); }
   else if (t === 'slow') { setTimeScale(on ? 1 / 50 : 1); if (on) { if (S.power === 0 && !altBodyOwned()) setPower(0.5); showLegend(); } }   /* 機種の場面（WingtraRAY の離陸〜着陸など）が機体を動かしている間は、電源を入れて場面を止めない */
-  else if (t === 'air') { S.air = on; if (on) { if (S.power === 0 && !altBodyOwned()) setPower(0.5); if (!store.get('airSeen')) { showToast('プロペラが空気を下に押しています。押した分だけ、機体は上に押し返されます。', 3600); store.set('airSeen', '1'); } } }
+  else if (t === 'air') { S.air = on; if (on) { if (S.power === 0 && !altBodyOwned()) setPower(0.5); if (!store.get('airSeen')) { showToast((D.heli ? 'ローター' : 'プロペラ') + 'が空気を下に押しています。押した分だけ、機体は上に押し返されます。', 3600); store.set('airSeen', '1'); } } }
   else if (t === 'sticks') setSticks(on);
-  else if (t === 'sound') { sndOn(on); if (on && !store.get('soundSeen')) { showToast(`モーターの音は回転数そのものです（羽根2枚 × 毎秒の回転数）。${D.motors.length}基の回転差で、あのうなりが出ます。`, 4200); store.set('soundSeen', '1'); } }
+  else if (t === 'sound') { sndOn(on); if (on && !store.get('soundSeen')) { showToast(IS_FZ ? 'エンジンの低い音に、大きな羽根が空気をたたくバタバタという音（羽根2枚 × 毎秒14回転）が重なります。' : `モーターの音は回転数そのものです（羽根2枚 × 毎秒の回転数）。${D.motors.length}基の回転差で、あのうなりが出ます。`, 4200); store.set('soundSeen', '1'); } }
   else if (t === 'tilt') setTilt(on);
   else if (t === 'shadows') { S.shadows = on; applyMode(); }
   else if (t === 'alive') setAlive(on);
@@ -278,7 +278,7 @@ function updateLabels() {
     const p = L.p;
     let show = (forced || (S.labels && !S.labelsSuppressed)) && !live && partVisible(p) && effVisible(p.obj) && (!S.labelOnly || S.labelOnly.has(p.key));
     if (show && camDist < 0.5 && !(S.selected && S.selected.key === p.key)) show = false;
-    if (show && S.mode === 'cut' && narrow() && !['motor', 'battery', 'bell', 'stator', 'winding', 'magnet', 'cells'].includes(p.key)) show = false;   /* 断面は切った部品が主役。細い帯の画が名前で埋まらないように */
+    if (show && S.mode === 'cut' && (narrow() || D.heli) && !['motor', 'battery', 'bell', 'stator', 'winding', 'magnet', 'cells', 'engine', 'cylinder', 'piston', 'crank', 'transmission', 'fuelTank'].includes(p.key)) show = false;   /* 断面は切った部品が主役。細い帯の画が名前で埋まらないように */
     if (show && !forced && S.depth === 'full' && camDist > 1.0 && !SIMPLE_KEYS.includes(p.key) && !(S.selected && S.selected.key === p.key)) show = false;   // 引きの画では主要8枚だけ
     if (show) {
       const a = p.labelObj ? p.labelObj.getWorldPosition(tmpV) : p.obj.localToWorld(tmpV.copy(p.label));
@@ -304,7 +304,7 @@ function updateLabels() {
   }
   // モーターの%バッジ
   for (const B of badgeEls) {
-    const show = (live || S.scale) && B.mo.rpm > 100 && partVisible(B.mo.part) && !theater.active && !altActing();   /* PD6Bの荷物投下はモーターの差を見せる場面ではない */
+    const show = !D.heli && (live || S.scale) && B.mo.rpm > 100 && partVisible(B.mo.part) && !theater.active && !altActing();   /* PD6Bの荷物投下はモーターの差を見せる場面ではない */
     B.el.hidden = !show; if (!show) continue;
     const a = B.mo.group.localToWorld(tmpV.set(0, 0.10, 0)); const pr = tmpV2.copy(a).project(camera); if (pr.z > 1) { B.el.hidden = true; continue; }
     const x = clamp((pr.x + 1) / 2 * W, 60, W - 60), y = clamp((1 - pr.y) / 2 * H, 40, H - 40);
@@ -457,7 +457,7 @@ function onTheaterChanged() {
 const STICK_MAP = { 1: { L: { v: 'pitch', h: 'yaw' }, R: { v: 'thr', h: 'roll' } }, 2: { L: { v: 'thr', h: 'yaw' }, R: { v: 'pitch', h: 'roll' } } };
 const AXIS_LBL = { pitch: ['前', '後'], yaw: ['←向き', '向き→'], thr: ['上', '下'], roll: ['←左', '右→'] };
 let stickMode = ['1', '2'].includes(store.get('stickMode')) ? store.get('stickMode') : '1';
-function setSticks(on) { if (on) $('#coach').hidden = true; S.sticks = on; for (const x of $$('.tgl[data-t=sticks]')) x.classList.toggle('on', on); $('#sticks').hidden = !on; document.body.classList.toggle('sticks-on', !!on); if (typeof updateFpvHud === 'function') updateFpvHud(); if (on) { if (S.power === 0 && !altBodyOwned()) setPower(0.5, true); if (!store.get('stickSeen')) { showToast(`スティックをたおすと、${D.motors.length}つのモーターがそれぞれ違う速さになります。`, 3600); store.set('stickSeen', '1'); } } else { body.stick.active = false; body.stick.x = body.stick.y = body.stick.yaw = body.stick.thr = 0; } labelSticks(); }
+function setSticks(on) { if (on) $('#coach').hidden = true; S.sticks = on; for (const x of $$('.tgl[data-t=sticks]')) x.classList.toggle('on', on); $('#sticks').hidden = !on; document.body.classList.toggle('sticks-on', !!on); if (typeof updateFpvHud === 'function') updateFpvHud(); if (on) { if (S.power === 0 && !altBodyOwned()) setPower(0.5, true); if (!store.get('stickSeen')) { showToast(IS_FZ ? 'スティックをたおすと、回転数はそのままで、羽根の角度が変わります。' : `スティックをたおすと、${D.motors.length}つのモーターがそれぞれ違う速さになります。`, 3600); store.set('stickSeen', '1'); } } else { body.stick.active = false; body.stick.x = body.stick.y = body.stick.yaw = body.stick.thr = 0; } labelSticks(); }
 function labelSticks() { for (const side of ['L', 'R']) { const map = STICK_MAP[stickMode][side]; const el = $(side === 'L' ? '#stickL' : '#stickR'); el.querySelector('.lbl.t').textContent = AXIS_LBL[map.v][0]; el.querySelector('.lbl.b').textContent = AXIS_LBL[map.v][1]; el.querySelector('.lbl.l').textContent = AXIS_LBL[map.h][0]; el.querySelector('.lbl.r').textContent = AXIS_LBL[map.h][1]; } }
 $('#modeSeg2').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stickMode = b.dataset.m; store.set('stickMode', stickMode); segSet($('#modeSeg2'), 'm', stickMode); labelSticks(); });
 for (const side of ['L', 'R']) {

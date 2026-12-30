@@ -77,7 +77,7 @@ function stepFree(dt) {
     const u = MOTOR_U[i]; let d = free.kappa * (alz * u.x - alx * u.z);
     if (body.hold) d += 0.25 * (u.x * body.hold.x + u.z * body.hold.z) / Math.max(1e-6, body.hold.th) * (body.hold.th / free.holdMax);
     if (!D.tailsitter) d += 0.12 * (st.active ? st.yaw : 0) * D.motors[i].dir;   /* 反時計回り(dir=+1)を速くすると機首が右へ。テールシッター(2基)は回転差だと横に傾くので、向きはエレボンで変える */
-    body.mult[i] = clamp(1 + collective + d, 0.55, 1.35);
+    body.mult[i] = D.heli ? 1 : clamp(1 + collective + d, 0.55, 1.35);   /* ヘリは回転数を変えず、羽根の角度で揚力を変える */
   }
 }
 function stepDemo(dt) {
@@ -94,6 +94,7 @@ function stepDemo(dt) {
   if (S.flight !== 'yaw') { body.yaw = Math.atan2(Math.sin(body.yaw), Math.cos(body.yaw)); body.yaw = dl(body.yaw, 0, dt, 3); }
   const r = 5; body.tx = dl(body.tx, tx, dt, r); body.tz = dl(body.tz, tz, dt, r);
   py = Math.max(py, (D.halfSpan || 0.25) * (D.tiltLift || 0.6) * (Math.abs(body.tx) + Math.abs(body.tz)));   /* テールシッターは重心から脚の先までが近く、傾くと脚が大きく下がるので多めに */   /* 接地したまま傾く（前進・横移動）と、低い側の脚やプロペラが床に入る。傾きに応じて少し浮かせる */
+  if (D.heli) py += 0.05;   /* ヘリは脚が低く、床に着いたまま向きを変えて見えるので、少し浮かせる */
   if (typeof fpv === 'object' && fpv.on) py += 1.05;   // カメラから見るときは浮かせる(床の上だと印しか映らない)
   const ox = body.px, oy = body.py, oz = body.pz;
   body.px = dl(body.px, px, dt, r); body.py = dl(body.py, py, dt, r); body.pz = dl(body.pz, pz, dt, r);
@@ -116,7 +117,7 @@ function stepBody(dtSim, dtReal) {
 // 浮遊層(実時間): ホバー中の呼吸と微揺れ
 function ambient(dtReal) {
   ambientT.t += dtReal; const t = ambientT.t; const avg = D.motors.reduce((a, mo) => a + mo.rpm, 0) / NM;
-  const hov = smoothstep(900, 3600, avg) * (S.slow ? 0.6 : 1) * (reduceMotion ? 0 : 1);
+  const hov = smoothstep(900, 3600, avg) * (S.slow ? 0.6 : 1) * (reduceMotion ? 0 : 1) * (D.heli ? clamp(body.py / 0.03, 0, 1) : 1);   /* ヘリは回転を上げても、床にあるあいだは揺らさない */
   const d = THREE.MathUtils.degToRad(0.25) / Math.sqrt(3);
   return { py: hov * (0.002 * Math.sin(2 * Math.PI * 0.35 * t) + 0.0007 * Math.sin(2 * Math.PI * 1.7 * t + 1.3)),
     rx: hov * d * (Math.sin(2 * Math.PI * 0.9 * t) + Math.sin(2 * Math.PI * 1.3 * t + 1.1) + Math.sin(2 * Math.PI * 2.1 * t + 2.2)),
@@ -140,11 +141,11 @@ let shadowTick = 0;
 function updateMotors(dtSim, dtReal) {
   let anySpin = false;
   D.motors.forEach((mo, i) => {
-    const target = mo.rpmTarget != null ? mo.rpmTarget : RPM_MAX * S.power * body.mult[i];
+    const target = mo.rpmTarget != null ? mo.rpmTarget : RPM_MAX * (D.heli ? Math.min(0.5, S.power) : S.power) * body.mult[i];
     const rate = mo.rpmRate != null ? mo.rpmRate : (body.mode === 'free' ? 14 : 2.5);
     mo.rpm = dl(mo.rpm, target, dtSim, rate); if (mo.rpm < 1) mo.rpm = 0;
-    mo.angle = (mo.angle + mo.dir * mo.rpm / 60 * Math.PI * 2 * dtSim) % (Math.PI * 2); mo.prop.rotation.y = mo.angle;
-    const dpf = mo.rpm * S.ts * 0.1;   // 60fps換算の1フレーム回転角[deg] (fps非依存)
+    mo.angle = (mo.angle + mo.dir * mo.rpm * (D.spinK || 1) / 60 * Math.PI * 2 * dtSim) % (Math.PI * 2); mo.prop.rotation.y = mo.angle;
+    const dpf = mo.rpm * (D.spinK || 1) * S.ts * 0.1;   // 60fps換算の1フレーム回転角[deg] (fps非依存)
     const wReal = 1 - smoothstep(30, 90, dpf) * 0.85, wGhost = smoothstep(20, 60, dpf) * (1 - smoothstep(60, 120, dpf)), wDisc = smoothstep(24, 72, dpf);
     // 残像の薄めはこのプロペラ専用の材質にだけ掛ける。X線・線画では共有材質(xrayMat/paperMat)が割り当たっているので、それを書き換えると機体全体が消える
     const blurMats = []; for (const mesh of [...(mo.blades || [mo.propMesh]), mo.hubMesh]) { if (!mesh) continue; const u = mesh.userData; for (const mm of [u.origMat, u.tintMat]) if (mm && !Array.isArray(mm)) blurMats.push(mm); }
@@ -155,9 +156,9 @@ function updateMotors(dtSim, dtReal) {
     if (mo.rpm > 50) anySpin = true;
     const th = D.arrows.thrust[i]; th.visible = !th.userData.forceHide && (body.mode === 'demo' || body.mode === 'free' || body.mode === 'theater') && partVisible(mo.part) && mo.rpm > 100 && !(typeof alive === 'object' && alive.on && !body.hold && Math.hypot(body.tx, body.tz) < 0.035);   // 生きているだけの間は矢印を出さない
     if (th.visible) {
-      th.userData.setLength(0.02 + 0.11 * mo.rpm / RPM_MAX);
+      th.userData.setLength(D.heli ? 0.02 + 0.055 * (D.liftK || 1) * mo.rpm / HOVER_RPM : 0.02 + 0.11 * mo.rpm / RPM_MAX);
       const base = S.scale ? D.motors.reduce((a, m) => a + m.rpm, 0) / NM : Math.max(1, S.power * RPM_MAX);   // 重さモードは4基平均との比
-      const rel = mo.rpm / Math.max(1, base); let col = rel > 1.03 ? 0x22c55e : rel < 0.97 ? 0xf59e0b : arrowNeutral;
+      const rel = D.heli ? (D.liftK || 1) : mo.rpm / Math.max(1, base); let col = rel > 1.03 ? 0x22c55e : rel < 0.97 ? 0xf59e0b : arrowNeutral;
       if (S.scale && typeof scale === 'object' && scale.share[i] > SCALE_OVER) col = 0xff3b30;   // バッジの赤と揃える
       if (mo.rpmTarget === 0) col = arrowNeutral;                                                // 着陸の減速は「遅い」ではない
       th.userData.mat.color.set(col);

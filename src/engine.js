@@ -47,7 +47,7 @@ controls.addEventListener('change', () => { S.aoDirty = true; });
 
 mark('gl');
 const M = makeMaterials(renderer.capabilities.getMaxAnisotropy()); mark('mat');
-const D = IS_PD6B ? buildPD6B(M) : IS_MAVIC ? buildMavic(M) : IS_M4 ? buildM4(M) : IS_MINI5 ? buildMini5(M) : IS_WT ? buildWingtra(M) : buildDrone(M); mark('geo');
+const D = IS_PD6B ? buildPD6B(M) : IS_MAVIC ? buildMavic(M) : IS_M4 ? buildM4(M) : IS_MINI5 ? buildMini5(M) : IS_WT ? buildWingtra(M) : IS_FZ ? buildFazer(M) : buildDrone(M); mark('geo');
 scene.add(D.root);
 if (D.personGroup) scene.add(D.personGroup);
 
@@ -266,7 +266,7 @@ function setTint(part, color, k, opts) {
 }
 const cut = { planeMotor: new THREE.Plane(), planeBat: new THREE.Plane(), far: new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e3), list: [] };
 {
-  const mo = D.motors[0];
+  const mo = D.cutMotor || D.motors[0];   /* ヘリはエンジンを切る */
   for (const grp of [mo.bell, mo.mags]) grp.traverse(m => { if (m.isMesh && !m.userData.noPart) { const c = m.material.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [cut.far.clone()]; m.material = c; m.userData.origMat = c; cut.list.push({ mat: c, plane: cut.planeMotor }); } });
   D.batPart.obj.traverse(m => { if (m.isMesh && m.userData.fine === D.batPart) { const c = m.material.clone(); c.side = THREE.DoubleSide; c.clippingPlanes = [cut.far.clone()]; m.material = c; m.userData.origMat = c; cut.list.push({ mat: c, plane: cut.planeBat }); } });
 }
@@ -278,6 +278,7 @@ function effVisible(o) { while (o) { if (o.visible === false) return false; o = 
 function partsOf(key) { return D.parts.filter(p => p.key === key); }
 function partVisible(p) {
   if (p.hidden) return false;
+  if (S.mode === 'cut' && D.cutHide && S.selected !== p && D.cutHide.includes(p)) return false;   /* 断面では、切り口の手前をふさぐ外板を外す */
   if (S.isolated) { const iso = partsOf(S.isolated); if (!iso.some(ip => ip === p || isAnc(ip.obj, p.obj) || isAnc(p.obj, ip.obj))) return false; }
   return true;
 }
@@ -308,6 +309,7 @@ function applyMode() {
     if (m.userData.wireClone) m.userData.wireClone.visible = !real && isWireMode();
   }
   const cutOn = S.mode === 'cut';
+  if (D.cutHide) applyVisibility();
   for (const c of cut.list) { if (!cutOn) c.mat.clippingPlanes[0].copy(cut.far); }
   { const on = !isWireMode(); for (const p of D.parts) if (p.key === 'led') { const u = p.obj.userData; if (u.core) u.core.visible = on; if (u.halo) u.halo.visible = on; } }   // 線画/設計図ではLEDの光を消す
   renderer.shadowMap.enabled = key.castShadow = S.shadows && S.qLevel >= 1 && S.mode !== 'xray' && !isWireMode();
@@ -315,7 +317,7 @@ function applyMode() {
   S.shadowDirty = S.csDirty = S.aoDirty = true;
 }
 function updateCutPlanes() {
-  const mo = D.motors[0];
+  const mo = D.cutMotor || D.motors[0];
   const u = tmpV.set(1, 0, 0).applyQuaternion(mo.arm.getWorldQuaternion(tmpQ)).normalize();
   const c = mo.group.getWorldPosition(tmpV2);
   cut.planeMotor.setFromNormalAndCoplanarPoint(u.multiplyScalar(-1), c);
@@ -439,6 +441,7 @@ function setView(v) {
   if (v === 'inside') {
     const mo = D.motors[0]; const c = mo.group.localToWorld(new THREE.Vector3(0, 0.02, 0));
     const u = new THREE.Vector3(1, 0, 0).applyQuaternion(mo.arm.getWorldQuaternion(new THREE.Quaternion())); const tan = new THREE.Vector3(u.z, 0, -u.x); const vs = viewScale();
+    if (D.insideDir) { const b = new THREE.Box3().setFromObject(D.enginePart.obj).union(new THREE.Box3().setFromObject(D.batPart.obj)); b.min.y -= (b.max.y - b.min.y) * (narrow() ? 0.55 : 1.25); frameBox(b.min.toArray(), b.max.toArray(), D.insideDir, 0.95); return; }   /* 切り口が下の操作パネルに隠れないよう、下に余白をとる */
     if (IS_ALT) { pdFrame([mo.group, D.batPart.obj], { pull: true, margin: 1.12, dir: u.clone().multiplyScalar(0.19).addScaledVector(tan, 0.12).add(new THREE.Vector3(0, 0.14, 0)).normalize() }); return; }   /* 切ったモーターとバッテリーの両方を、カードと部品の一覧を避けた枠に収める */
     flyTo(c.clone().addScaledVector(u, 0.19 * vs).addScaledVector(tan, 0.12 * vs).add(new THREE.Vector3(0, 0.015 * vs, 0)), c, 1100);
   } else if (IS_ALT && VIEWS[v]) { const [p] = VIEWS[v]; focusOn([D.root], { dir: new THREE.Vector3(...p).normalize(), pull: true, margin: 1.12 });   /* 機種ごとに大きさが違うので、向きだけ決めて枠に収める */

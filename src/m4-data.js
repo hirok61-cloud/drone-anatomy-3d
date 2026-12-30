@@ -12,7 +12,7 @@ const M4_SRC = {
   acc: { name: 'DJI AS1 スピーカー／AL1 スポットライト ユーザーマニュアル v1.2', url: 'https://terra-1-g.djicdn.com/6189933d30024fc1b331bffe4fe41837/matrice-4-series/UM/DJI_AS1_Speaker_and_DJI_AL1_SpotLight_User_Manual_v1.2.pdf' },
   prop: { name: 'DJIストア「Matrice 4シリーズ プロペラ」', url: 'https://store.dji.com/jp/product/dji-matrice-4-series-propellers' },
   cad: { name: 'DJI 公式 Matrice 4シリーズ 3Dモデル（M4T_v2.stp・ダウンロードページ）', url: 'https://enterprise.dji.com/jp/matrice-4-series/downloads' },
-  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年6月19日現在）', url: 'https://www.mlit.go.jp/koku/content/002008366.pdf' },
+  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年11月18日現在）', url: 'https://www.mlit.go.jp/koku/content/002048407.pdf' },
   soumuDrone: { name: '総務省 電波利用ポータル「ドローン等に用いられる無線設備について」', url: 'https://www.tele.soumu.go.jp/j/sys/others/drone/' },
   ridList: { name: '国土交通省「適合しているとして届出があったリモートID機器等の一覧」（令和8年7月8日更新）', url: 'https://www.mlit.go.jp/koku/content/001484158.pdf' },
 };
@@ -228,7 +228,7 @@ const M4_TRIVIA_ACT = { frontArm: { alt: 'fold' }, rearArm: { alt: 'fold' }, gim
 const M4_REG = {
   body: [
     { text: '機体本体とバッテリーを合わせた重さが100g以上なので、国の登録が必要。最大離陸重量は1420g（公式）で、25kg未満の区分。', ky: '3.1', src: 'reg' },
-    { text: 'Matrice 4T・4E は、令和8年6月19日現在の型式認証の一覧に載っていない。同じ一覧にある第二種の「DJI Matrice 4D型／4TD型」は別の型式（AL1/AS1マニュアルでも「Matrice 4D シリーズ」として別に扱われている）で、4T・4E には当てはまらない。', ky: '3.1', src: 'm4Cert' },
+    { text: 'Matrice 4T・4E は、令和8年11月18日現在の型式認証の一覧に載っていない。同じ一覧にある第二種の「DJI Matrice 4D型／4TD型」は別の型式（AL1/AS1マニュアルでも「Matrice 4D シリーズ」として別に扱われている）で、4T・4E には当てはまらない。', ky: '3.1', src: 'm4Cert' },
   ],
   remoteId: [
     { text: 'Matrice 4T・4E はリモートIDを機体に内蔵していると届け出られている（国土交通省の一覧）。', ky: '3.1', src: 'm4Rid' },

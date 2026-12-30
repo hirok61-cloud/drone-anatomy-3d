@@ -37,7 +37,7 @@ function computeCG() {
     const each = MASS[k] * (d.count || 1) / pos.length;
     for (const v of pos) { acc.addScaledVector(v, each); m += each; }
   }
-  acc.z += MASS.battery * (PARTS.battery.count || 1) * scale.batDz;   // バッテリーを前後にずらした分
+  if (PARTS.battery) acc.z += MASS.battery * (PARTS.battery.count || 1) * scale.batDz;   // バッテリーを前後にずらした分
   const pay = scalePayload();
   if (pay.g) { acc.x += pay.g * pay.pos[0]; acc.y += pay.g * pay.pos[1]; acc.z += pay.g * (pay.pos[2] + scale.payDz); m += pay.g; }
   scale.total = m; scale.cg.copy(acc).divideScalar(Math.max(1, m));

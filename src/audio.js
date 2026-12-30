@@ -53,6 +53,7 @@ function sndBuild() {
     snd.mot.push({ osc, filt, gain, pan: out === gain ? null : out, det: 1 + (i - (NMs - 1) / 2) * (0.0156 / Math.max(1, NMs - 1)) });
   }
   snd.air = sndNoiseVoice(ctx, buf, master, { freq: 900, q: 0.7 });    // 羽根が空気を切る音
+  if (D.heli) { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 28; snd.flap = ctx.createGain(); snd.flap.gain.value = 0; o.connect(snd.flap); snd.flap.connect(snd.air.gain.gain); o.start(); snd.flapOsc = o; }   /* 大きな羽根が空気をたたく音（1秒に28回）で、風切り音の大きさを揺らす */
   snd.wind = sndNoiseVoice(ctx, buf, master, { freq: 420, q: 0.45 });  // 空もようの風
   snd.swarm = sndNoiseVoice(ctx, buf, master, { freq: 260, q: 1.1 });  // 遠い群れ
   { const osc = ctx.createOscillator(); osc.type = 'square'; osc.frequency.value = 2700;   // 圧電ブザーの実機に近い高さ
@@ -125,8 +126,8 @@ function stepSound(dtReal) {
     for (let i = 0; i < NMs; i++) {
       const mo = D.motors[i], m = snd.mot[i], rpm = mo.rpm; sum += rpm;
       const k = clamp(rpm / RPM_MAX, 0, 1);
-      m.osc.frequency.setTargetAtTime(Math.max(24, rpm * fK / 60 * SND_BLADES * m.det), t, T);
-      m.filt.frequency.setTargetAtTime(260 + rpm * 0.46, t, T);
+      m.osc.frequency.setTargetAtTime(Math.max(24, D.heli ? rpm / 45 : rpm * fK / 60 * SND_BLADES * m.det), t, T);
+      m.filt.frequency.setTargetAtTime(D.heli ? 180 + rpm * 0.12 : 260 + rpm * 0.46, t, T);
       // 静かなところは静かに、上げると効いてくる。2乗だとホバリングが静かすぎる（全開との差が12dB）
       m.gain.gain.setTargetAtTime(Math.pow(k, 1.5) * 0.125 * gK, t, T);
       if (m.pan) m.pan.pan.setTargetAtTime(clamp(mo.u.x * 0.55, -1, 1), t, 0.12);
@@ -134,7 +135,7 @@ function stepSound(dtReal) {
     const avg = sum / NMs;
     // ---- 羽根が空気を切る音 ----
     { const k = clamp(avg / RPM_MAX, 0, 1);
-      snd.air.filt.frequency.setTargetAtTime(500 + k * 2600, t, T);
+      snd.air.filt.frequency.setTargetAtTime(D.heli ? 220 + k * 500 : 500 + k * 2600, t, T); if (snd.flap) { snd.flap.gain.setTargetAtTime(Math.pow(k, 1.6) * 0.16, t, T); snd.flapOsc.frequency.setTargetAtTime(Math.max(1, avg * D.spinK / 30), t, T); }
       snd.air.gain.gain.setTargetAtTime(Math.pow(k, 1.6) * 0.070, t, T); }
     // ---- 空もようの風 ----
     { let spd = 0;

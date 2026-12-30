@@ -14,7 +14,7 @@ const WT_SRC = {
   drive: { name: 'Wingtra ナレッジベース「WingtraRAY Drivetrain Replacement」', url: 'https://knowledge.wingtra.com/en/wingtraray-drivetrain-replacement' },
   gen2: { name: 'Wingtra 公式 WingtraOne GEN II 製品ページ', url: 'https://wingtra.com/wingtraone-gen-ii-drone/' },
   kyosoku: { name: '国土交通省「無人航空機の飛行の安全に関する教則」第5版（令和8年7月7日公布）', url: 'https://www.mlit.go.jp/common/002010810.pdf' },
-  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年6月19日現在）', url: 'https://www.mlit.go.jp/koku/content/002008366.pdf' },
+  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年11月18日現在）', url: 'https://www.mlit.go.jp/koku/content/002048407.pdf' },
   ridList: { name: '国土交通省「適合しているとして届出があったリモートID機器等の一覧」', url: 'https://www.mlit.go.jp/koku/content/001484158.pdf' },
   regYoryo: { name: '国土交通省「無人航空機登録要領」', url: 'https://www.mlit.go.jp/koku/content/001442849.pdf' },
   ana: { name: 'AeroTime「ANA Holdings and Wingtra partner to deploy advanced drone services in Japan」（報道）', url: 'https://www.aerotime.aero/articles/ana-holdings-and-wingtra-partner-to-deploy-advanced-drone-services-in-japan/amp' },
@@ -208,7 +208,7 @@ const WT_REG = {
   body: [
     { text: '登録の重さ（機体本体とバッテリーの合計）は100 g以上なので、国の登録が必要。登録要領は機体の「種類」を飛行機・回転翼航空機などから選ぶとしているが、垂直離着陸ができる固定翼の機体をどれで登録するかを書いた公開資料は、調べた範囲では見つからなかった。', ky: '3.1', src: 'wtReg' },
     { text: '教則（第5版）は、技能証明の種類の限定について、「パワードリフト機」の飛行には回転翼航空機（マルチローター）と飛行機の両方の種類の限定に係る資格が必要としている（3.1）。パワードリフト機は、回転翼航空機のように垂直に離着陸でき、巡航中は飛行機のように前へ飛ぶ機体と説明されている（4.1）。WingtraRAY がパワードリフト機に当たるかを国が示した公開資料は、調べた範囲では確認できなかった。', ky: '3.1', src: 'wtKyosoku' },
-    { text: 'WingtraRAY は、令和8年6月19日現在の型式認証の一覧に載っていない。', ky: '3.1', src: 'wtCert' },
+    { text: 'WingtraRAY は、令和8年11月18日現在の型式認証の一覧に載っていない。', ky: '3.1', src: 'wtCert' },
     { text: '2026年3月に ANAホールディングスとウイングトラが、日本での測量・点検のサービスを検討する覚書を結び、国内の販売代理店契約や型式認証の取得支援を協議・検討していると報じられた（報道）。', ky: '3.1', src: 'wtAna' },
   ],
   fc: [{ text: '取説は、昼間だけ飛ばす設計で灯火を持たないとしている。夜間の飛行はできない（取説）。', ky: '3.1', src: 'wtManual' }],

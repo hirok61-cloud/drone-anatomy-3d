@@ -11,7 +11,7 @@ const MN5_SRC = {
   store: { name: 'DJIストア「DJI Mini 5 Pro」', url: 'https://store.dji.com/jp/product/dji-mini-5-pro' },
   prop: { name: 'DJIストア「DJI Mini 5 Pro プロペラ」', url: 'https://store.dji.com/jp/product/dji-mini-5-pro-propellers' },
   ridList: { name: '国土交通省「適合しているとして届出があったリモートID機器等の一覧」', url: 'https://www.mlit.go.jp/koku/content/001484158.pdf' },
-  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年6月19日現在）', url: 'https://www.mlit.go.jp/koku/content/002008366.pdf' },
+  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年11月18日現在）', url: 'https://www.mlit.go.jp/koku/content/002048407.pdf' },
 };
 // 「公式」=DJIの仕様・製品ページ・FAQ、「取説」=ユーザーマニュアル、「図」=取説の図からの読み取り、「写真」=公式写真からの読み取り、「推定」=それ以外
 const MN5_PARTS = {
@@ -150,7 +150,7 @@ const MN5_TRIVIA_ACT = { rearArm: { alt: 'fold' }, frontArm: { alt: 'fold' }, gi
 const MN5_REG = {
   body: [
     { text: '機体本体とバッテリーを合わせた重さが100g以上なので、国の登録が必要（公式の離陸重量は249.9 g）。海外で「250g未満」として扱われる区分は、日本の登録の基準とは別のもの。', ky: '3.1', src: 'reg' },
-    { text: 'Mini 5 Pro は、令和8年6月19日現在の型式認証の一覧に載っていない。', ky: '3.1', src: 'mn5Cert' },
+    { text: 'Mini 5 Pro は、令和8年11月18日現在の型式認証の一覧に載っていない。', ky: '3.1', src: 'mn5Cert' },
   ],
   remoteId: [{ text: 'Mini 5 Pro はリモートIDを機体に内蔵していると届け出られている（国土交通省の一覧・2025/9/13）。', ky: '3.1', src: 'mn5Rid' }],
   landingGear: [{ text: '映像伝送（O4+）は、日本国内では2.4GHz帯のみ使用可能（安全ガイドラインの日本語の仕様欄）。技適を受けた機器なら免許のいらない小電力の無線局として使える（総務省）。', ky: '3.2', src: 'soumuDrone' }],

@@ -9,7 +9,7 @@ const MAVIC_SRC = {
   prop: { name: 'フジヤカメラ「DJI Mavic 4 Pro プロペラ」（直径・ピッチ・重さの表記）', url: 'https://www.fujiya-camera.co.jp/shop/g/gC6937224109988/' },
   review: { name: 'DJI 公式 Mavic 4 Pro 製品ページ（6つの低照度対応の魚眼センサー）', url: 'https://www.dji.com/jp/mavic-4-pro' },
   ridList: { name: '国土交通省「適合しているとして届出があったリモートID機器等の一覧」（令和8年7月8日更新）', url: 'https://www.mlit.go.jp/koku/content/001484158.pdf' },
-  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年6月19日現在）', url: 'https://www.mlit.go.jp/koku/content/002008366.pdf' },
+  certList: { name: '国土交通省「型式認証を取得している無人航空機一覧」（令和8年11月18日現在）', url: 'https://www.mlit.go.jp/koku/content/002048407.pdf' },
   portal: { name: '国土交通省 飛行許可・承認申請ポータル（カテゴリーⅡ）', url: 'https://www.mlit.go.jp/koku/permitapproval/' },
 };
 // 「公式」=DJIの仕様ページ、「取説」=ユーザーマニュアル、「販売店」=販売店の表記、「推定」=写真・寸法からの推定
@@ -186,7 +186,7 @@ const MAVIC_REG = {
   remoteId: [{ text: 'Mavic 4 Pro はリモートIDを機体に内蔵していると届け出られている（国土交通省の一覧・2025/4/15）。', ky: '3.1', src: 'mavicRid' }],
   body: [
     { text: '最大離陸重量が25kg未満の機体。技能証明を受けた人が機体認証を受けた機体を飛ばすときは、カテゴリーⅡのうち人口集中地区・夜間・目視外・人や物件から30m未満の飛行で、立入管理措置と飛行マニュアルの作成などを条件に、許可・承認を不要にできる。', ky: '3.1', src: 'mavicPortal' },
-    { text: 'Mavic 4 Pro は、令和8年6月19日現在の型式認証の一覧に載っていない。型式認証がない機体も、検査を受けて機体認証を取る道がある（確認先で要件を確かめる）。', ky: '3.1', src: 'mavicCert' },
+    { text: 'Mavic 4 Pro は、令和8年11月18日現在の型式認証の一覧に載っていない。型式認証がない機体も、検査を受けて機体認証を取る道がある（確認先で要件を確かめる）。', ky: '3.1', src: 'mavicCert' },
   ],
   led: [
     { text: '撮影中にフロントLEDを自動で消す設定がある（取説）。夜間に飛ばすときは、機体の姿勢と方向がわかる灯火が求められるので、設定を確かめる。', ky: '4.2', src: 'permit' },
