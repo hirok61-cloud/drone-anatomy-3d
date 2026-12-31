@@ -14,7 +14,7 @@ function wtLow(objs, stride = 2) { let low = Infinity; for (const o of objs) o.t
 function wtSyncRoot() { wt._poseKey = ''; if (!(wt.act && wt.act.pose)) wtApplyPose(0); applyBody(0); D.root.updateMatrixWorld(true); }
 // 説明カードを避けて、注視点を画面の空いた側へずらす量（pdFrame と同じ考え方。縦向きのスマホはカードが下なのでずらさない）
 function wtCardShift(out) {
-  out.set(0, 0, 0); const card = $('#noteCard'), land = narrow() && innerHeight <= 520; if ((narrow() && !land) || card.hidden) return out;
+  out.set(0, 0, 0); const card = $('#noteCard'), land = narrow() && (innerHeight <= 520 || (D.heli && innerWidth > innerHeight)); if ((narrow() && !land) || card.hidden) return out;
   const r = card.getBoundingClientRect(), cw = land ? canvas.clientWidth : canvas.clientWidth - 384, vc = $('#viewCol').getBoundingClientRect();
   const f0 = Math.min(r.right + 12, cw * 0.6), f1 = Math.max(f0 + 200, (land ? cw : Math.min(cw, vc.left)) - 12);
   const back = _wtS1.copy(camera.position).sub(controls.target), d = back.length(), tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;

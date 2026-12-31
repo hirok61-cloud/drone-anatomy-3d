@@ -51,5 +51,14 @@ chip('auto'); d.step(5, 30); A(F.act && F.act.ph !== 'ready', 'auto-advance with
 // 分解: 部品が床に入らない。断面: カウルを外す
 { const s = q('#explode'); s.value = 100; s.dispatchEvent(new Event('input')); d.step(3, 30); A(low() > FLOOR - 0.001, 'explode above floor', low()); s.value = 0; s.dispatchEvent(new Event('input')); d.step(3, 30); }
 q('#modeSeg [data-mode=cut]').click(); d.step(1, 30); A(d.D.cowls.every(p => !p.obj.visible), 'cut hides the cowl'); q('#modeSeg [data-mode=normal]').click(); d.step(0.5, 30); A(d.D.cowls.every(p => p.obj.visible), 'cowl back');
+// 点検（2026-12-31）で見つかった不具合の再発防止
+{ const ex = (v) => { const s = q('#explode'); s.value = v; s.dispatchEvent(new Event('input')); };
+  chip('cover'); d.step(3, 30); chip('cover'); d.step(3, 30); for (const p of d.D.parts) if (p.key === 'tailBoom') for (const m of p.meshes) for (const k of [].concat(m.material)) A(!k.transparent || k.depthWrite, 'boom writes depth after the cover scene');
+  q('#tabs [data-tab=fly]').click(); d.step(0.2, 30); if (!d.S.slow) q('.tgl[data-t=slow]').click(); q('#tabs [data-tab=see]').click(); d.step(1, 30); d.S.isolated = 'engine'; chip('auto'); d.step(1, 30);
+  A(!d.S.slow && d.S.tsTarget === 1, 'scenes run at normal speed'); A(!d.S.isolated && d.D.cowls.every(p => p.obj.visible), 'scene shows the whole aircraft');
+  ex(20); d.step(0.5, 30); A(!F.act, 'explode ends the scene'); ex(0); d.step(3, 30);
+  chip('radar'); d.step(0.5, 30); ex(30); d.step(0.5, 30); A(!F.radarOn && !d.D.radarG.visible, 'explode closes the overlay'); ex(0); d.step(3, 30);
+  A(!/fzv=/.test(window.__share.shareUrl()), 'liquid is the default in a shared link'); chip('load'); d.step(8, 30); A(/fzv=gran/.test(window.__share.shareUrl()), 'granule kept in a shared link'); chip('load'); d.step(8, 30); A(F.variant === 'liq', 'back to liquid', F.variant);
+  const keep = location.href; history.replaceState(null, '', '?model=fazer&mi=propReverse&w=beach&t=mishap'); let err = ''; try { window.__share.applyShare(); d.step(1, 30); } catch (e) { err = e.message; } A(!err && d.S.tab === 'see', 'foreign scenes in a link are ignored', err, d.S.tab); history.replaceState(null, '', keep); }
 d.S.alive = aliveWas; d.noRender = false;
 log.length ? log : 'O OK';

@@ -121,7 +121,7 @@ function setChute(on, quiet) {
 // 枠決め: PCでは説明カードが左側を覆うので、カードの右端から視点列までの空いた範囲の中央に被写体を寄せ、狭いぶん引く
 function pdFrame(objs, opts) {
   focusOn(objs, opts);
-  const card = $('#noteCard'), land = narrow() && innerHeight <= 520; if ((narrow() && !land) || !S.camSpring || card.hidden) return;   /* 縦長のスマホはカードが下にあるので帯で足りる。横向きはカードが左に立つ */
+  const card = $('#noteCard'), land = narrow() && (innerHeight <= 520 || (D.heli && innerWidth > innerHeight)); if ((narrow() && !land) || !S.camSpring || card.hidden) return;   /* 縦長のスマホはカードが下にあるので帯で足りる。横向きはカードが左に立つ */
   const r = card.getBoundingClientRect(), cw = land ? canvas.clientWidth : canvas.clientWidth - 384, vc = $('#viewCol').getBoundingClientRect();
   const f0 = Math.min(r.right + 12, cw * 0.6), f1 = Math.max(f0 + 200, (land ? cw : Math.min(cw, vc.left)) - 12);
   const sp = S.camSpring, back = sp.p1.clone().sub(sp.q1), k = clamp(0.8 * cw / (f1 - f0), 1, 1.7);

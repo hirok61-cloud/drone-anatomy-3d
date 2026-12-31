@@ -35,6 +35,7 @@ function shareUrl() {
     if (IS_ALT || (ss && ss !== 'q550')) q.set('model', MODEL); else q.delete('model'); }
   if (!IS_M4) { q.delete('m4v'); q.delete('m4acc'); }   /* 他機種の URL に残っていても共有には載せない */
   if (IS_M4) { q.set('m4v', m4.variant); q.delete('m4acc'); const acc = [m4.acc.spot && 'spot', m4.acc.spk && 'spk'].filter(Boolean); if (acc.length) q.set('m4acc', acc.join(',')); }   /* Matrice 4 は 4T/4E と付けたアクセサリーも載せる（部品が見える組み合わせで開くため） */
+  if (IS_FZ && fz.variant === 'gran') q.set('fzv', 'gran'); else q.delete('fzv');   /* 粒剤の装置を付けた姿 */
   if (S.isolated) q.set('iso', S.isolated);
   if (S.use) q.set('u', S.use);
   if (S.flight) q.set('f', S.flight);
@@ -121,14 +122,14 @@ function applyShare() {
   gotoState({
     lang: pick('lang', ['ja', 'easy', 'en']), depth: pick('d', ['simple', 'full']),
     reg: q.has('reg') ? q.get('reg') === '1' : undefined,
-    tab: pick('t', ['see', 'fly', 'use', 'mishap', 'expert']),
+    tab: pick('t', D.heli ? ['see', 'fly'] : ['see', 'fly', 'use', 'mishap', 'expert']),   /* ヘリに無いタブや場面は、URLに書かれていても開かない */
     mode: pick('m', ['normal', 'xray', 'wire', 'cut', 'blueprint']),
     explode: e != null && isFinite(+e) ? +e / 100 : undefined,
-    use: pick('u', USES.map(x => x.id)), mass: q.get('mass') === '1', price: q.get('price') === '1',
-    flight: pick('f', Object.keys(FLIGHT)), expert: pick('x', EXPERT_MODES),
+    use: pick('u', D.heli ? [] : USES.map(x => x.id)), mass: !D.heli && q.get('mass') === '1', price: q.get('price') === '1',
+    flight: pick('f', Object.keys(FLIGHT)), expert: pick('x', D.heli ? [] : EXPERT_MODES),
     iso: pick('iso', LIST_ORDER), part: pick('p', Object.keys(PARTS)),
     view: pick('v', ['iso', 'front', 'top', 'side', 'inside']), cam: q.get('c') || undefined,
-    whatif: pick('w', WHATIF.map(x => x.id)), mishap: pick('mi', MISHAPS.map(x => x.id)),
+    whatif: pick('w', D.heli ? [] : WHATIF.map(x => x.id)), mishap: pick('mi', D.heli ? [] : MISHAPS.map(x => x.id)),
   });
   setTimeout(() => showToast(`共有されたリンクで開きました（${shareSummary()}）`, 3600), 900);
   return true;

@@ -409,6 +409,10 @@ function topCover() {
 // 「帯が画面」の約束: シートやバーで機体の帯が狭まったぶんカメラを引き、帯の中に同じ画を同じ割合で収める(帯が広がれば寄る)
 const bandK = () => narrow() ? 1 / (S.bandFrac || 1) : 1;
 function applyBand(bf) {
+  if (IS_ALT) {   /* 縦・横・パソコン幅が入れ替わったら、比では直さずに枠を決め直す（往復するたびに機体が小さくなっていく） */
+    const sh = !narrow() ? 0 : H > W ? 1 : 2, was = S.fitShape; S.fitShape = sh; if (was != null && was !== sh && (D.heli || !altBusy())) { S.fitD = null; S.bandFrac = bf; clearTimeout(S.turnT); S.turnT = setTimeout(D.heli ? fzTurned : () => focusOn([D.root], { pull: true }), 160); return; }
+    if (D.heli && sh === 2 && innerWidth <= 760 && Math.abs(bf - (S.bandFrac || 1)) >= 0.02) { S.bandFrac = bf; clearTimeout(S.turnT); S.turnT = setTimeout(fzTurned, 160); return; }   /* 小さい横向き: カードの開け閉めで視点の列も出入りするので、置き場所から決め直す */
+  }
   const old = S.bandFrac; S.bandFrac = bf; if (old == null || Math.abs(bf - old) < 0.02) return;
   if ((typeof theater !== 'undefined' && theater.active) || (typeof whatif !== 'undefined' && whatif.active) || (typeof descent !== 'undefined' && descent.active) || (typeof dshow !== 'undefined' && dshow.on) || altBodyOwned()) return;   /* 台本が組んだ画には触らない（機種の場面も。カードが出て帯が狭まるたびに引くと、スマホでは機体が点になる） */
   const k = D.heli && S.fitD && H > W ? S.fitD(bf) / S.fitD(old) : old / bf;
@@ -451,7 +455,7 @@ function setView(v) {
     if (D.insideDir) { const b = new THREE.Box3().setFromObject(D.enginePart.obj).union(new THREE.Box3().setFromObject(D.batPart.obj)); b.min.y -= (b.max.y - b.min.y) * (!narrow() ? 1.25 : H > W ? 0.25 : 0.55); frameBox(b.min.toArray(), b.max.toArray(), D.insideDir, narrow() && H > W ? 1.12 : 0.95); return; }   /* 切り口が下の操作パネルに隠れないよう、下に余白をとる */
     if (IS_ALT) { pdFrame([mo.group, D.batPart.obj], { pull: true, margin: 1.12, dir: u.clone().multiplyScalar(0.19).addScaledVector(tan, 0.12).add(new THREE.Vector3(0, 0.14, 0)).normalize() }); return; }   /* 切ったモーターとバッテリーの両方を、カードと部品の一覧を避けた枠に収める */
     flyTo(c.clone().addScaledVector(u, 0.19 * vs).addScaledVector(tan, 0.12 * vs).add(new THREE.Vector3(0, 0.015 * vs, 0)), c, 1100);
-  } else if (IS_ALT && VIEWS[v]) { const [p] = VIEWS[v]; focusOn([D.root], { dir: new THREE.Vector3(...p).normalize(), pull: true, margin: 1.12 });   /* 機種ごとに大きさが違うので、向きだけ決めて枠に収める */
+  } else if (IS_ALT && VIEWS[v]) { const [p] = VIEWS[v]; (D.heli && !narrow() ? pdFrame : focusOn)([D.root], { dir: new THREE.Vector3(...p).normalize(), pull: true, margin: 1.12 });   /* 機種ごとに大きさが違うので、向きだけ決めて枠に収める */
   } else { const [p, t] = VIEWS[v]; const tv = new THREE.Vector3(...t); const pv = new THREE.Vector3(...p).sub(tv).multiplyScalar(viewScale() * (D.viewK ? D.viewK() : 1)).add(tv); flyTo(pv, tv, 800); }   /* 翼幅の広い機体(PD6B)は視点ボタンでも引く */
 }
 
@@ -509,7 +513,7 @@ function resize() {
   camera.aspect = narrow() ? W / H : (W - 384) / H;
   if (!narrow()) { const sh = IS_ALT ? (bottomCover() - topCover()) * 0.5 : 0; camera.setViewOffset(W - 384, H, 0, Math.abs(sh) > 12 ? sh : 0, W, H); }   /* 右パネルの分だけ左に寄せる。機種固有のボタン列でドックが高い機種は、上のバーと下のドックの間に機体が来るよう縦にもずらす */
   else { const bc = bottomCover(), tc = topCover(), sh = (bc - tc) * 0.5; if (Math.abs(sh) > 12) camera.setViewOffset(W, H, 0, sh, W, H); else camera.clearViewOffset(); applyBand(clamp((H - bc - tc) / H, D.heli && H > W ? 0.16 : 0.3, 1)); }   /* 上のバーと下のシートの間の帯に機体が来るようずらし、帯の狭さぶん引く */
-  if (!narrow()) S.bandFrac = 1;
+  if (!narrow()) { S.bandFrac = 1; if (IS_ALT) S.fitShape = 0; }
   camera.updateProjectionMatrix();
   controls.maxDistance = Math.max(camMax(), camera.position.distanceTo(controls.target), S.camSpring ? S.camSpring.p1.distanceTo(S.camSpring.q1) * 1.02 : 0);   // 飛行中の目標も含める
   if (typeof onResized === 'function') onResized();

@@ -21,8 +21,8 @@ function fzBlockPower() { if (!IS_FZ) return false; if (fz.act) fzStop(true); if
 function fzOnTab(tab) {
   if (!IS_FZ) return; const had = fzWide() || !!fz.act;
   if (fz.act && fz.act.tab !== tab) fzStop(true);
-  if (tab !== 'see') { fzOverlays(null, true); if (($('#noteCard').dataset.kind || '').startsWith('fz-') && !fz.act) renderNote(null); }
-  if (had && !fz.act) { fzSync(); focusOn([D.root], { pull: true }); }
+  if (tab !== 'see') { clearTimeout(fz.intro); fzOverlays(null, true); if (($('#noteCard').dataset.kind || '').startsWith('fz-') && !fz.act) renderNote(null); }
+  if ((had || (narrow() && !fzPortrait())) && !fz.act) { fzSync(); focusOn([D.root], { pull: true }); }   /* 横向きのスマホは、カードをよけて右へ寄せた枠を真ん中へもどす */
 }
 
 // ---------- 動きの入口 ----------
@@ -39,6 +39,8 @@ function fzAction(id) {
   if (S.explode > 0.02) setExplode(0);
   if (S.mode !== 'normal') setMode('normal');
   if (S.power > 0) setPower(0, true);
+  if (S.slow) setTimeScale(1);   /* 「ゆっくり」のままだと場面がほとんど進まない */
+  if (S.isolated || D.parts.some(p => p.hidden && !(PARTS[p.key] && PARTS[p.key].variant))) { S.isolated = null; fzSetVariant(fz.variant, true); }   /* 1つだけ表示・非表示のまま場面に入らない */
   const a = fz.act = { id, t: 0, tab: S.tab };
   if (id === 'auto') { a.body = a.wide = true; if (fz.variant !== 'liq') fzSetVariant('liq'); }
   else if (id === 'torque') { a.body = a.wide = true; }
@@ -46,9 +48,17 @@ function fzAction(id) {
   else if (id === 'load') { a.from = fz.variant; a.to = fz.variant === 'liq' ? 'gran' : 'liq'; }
   syncBodyMode(); renderFzNote(id); syncFzChips(); fzSceneClass();
   if (id === 'auto') fzAutoStart(a);
-  else if (id === 'torque') { frameBox([-0.20, -0.06, -0.24], [0.20, 0.14, 0.40], [-0.46, 0.62, 0.70], fzPortrait() ? 1.02 : 0.92); }
+  else fzSceneFrame(id);
+}
+function fzTurned() {   // スマホを回したとき: いまの場面の枠を、新しい向きで決め直す
+  if (S.mode === 'cut') { setView('inside'); return; } const a = fz.act; if (a && a.id === 'auto') return;
+  if (a) fzSceneFrame(a.id); else if (fz.radarOn || fz.sizeOn) fzOverlays(fz.radarOn ? 'radar' : 'size'); else if (S.selected) focusOn(partsOf(S.selected.key).map(p => p.obj), { pull: true }); else { const sp = S.camSpring, dir = sp ? sp.p1.clone().sub(sp.q1) : camera.position.clone().sub(controls.target); fzFrame(dir.toArray(), !fzPortrait() && narrow() && $('#noteCard').hidden ? 1.4 : 1.12); }
+}
+function fzSceneFrame(id) {
+  if (id === 'torque') { frameBox([-0.20, -0.06, -0.24], [0.20, 0.14, 0.40], [-0.46, 0.62, 0.70], fzPortrait() ? 1.02 : 0.92); }
   else if (id === 'swash' && fzPortrait()) frameBox([-0.075, -0.012, -0.075], [0.075, 0.095, 0.075], [-0.62, 0.52, -0.62], 0.84);   /* 縦の画面は、2本の揚力の矢印の先まで入れる */
-  else if (id === 'swash') frameBox([-0.062, 0.0, -0.062], [0.062, 0.070, 0.062], [-0.62, 0.30, -0.70], 0.62);
+  else if (id === 'swash' && narrow()) frameBox([-0.075, -0.012, -0.075], [0.075, 0.095, 0.075], [-0.62, 0.42, -0.66], 1.25);
+  else if (id === 'swash') frameBox([-0.062, 0.0, -0.062], [0.062, 0.070, 0.062], [-0.62, 0.30, -0.70], innerWidth > 1500 ? 0.92 : 0.62);   /* 広い画面では寄りすぎて矢印が上に切れるので引く */
   else if (id === 'cover') frameBox([-0.16, -0.14, -0.18], [0.16, 0.06, 0.30], [-0.70, 0.46, -0.56], fzPortrait() ? 1.08 : 0.90);
   else if (id === 'load') frameBox([-0.20, -0.16, -0.16], [0.20, 0.06, 0.14], [-0.66, 0.24, -0.70], 1.12);
   else if (id === 'lamp') frameBox([-0.10, -0.155, 0.02], [0.10, -0.03, 0.14], [0.30, 0.24, 0.92], fzPortrait() ? 1.5 : 1.15);
@@ -57,7 +67,7 @@ function fzEnd(a) {   // 場面の後片付け（止めたときと、終わり�
   for (const mo of D.motors) { mo.rpmTarget = null; mo.rpmRate = null; }
   for (const o of [...D.arrows.thrust, ...D.arrows.rot]) o.userData.forceHide = false;
   for (const p of D.parts) { if (p.anim) { p.anim = null; p.animReset = true; } setTint(p, PD_NEW, 0); }
-  D.X.boom.transparent = false; D.X.boom.opacity = 1; D.X.boom.needsUpdate = true;
+  D.X.boom.transparent = false; D.X.boom.opacity = 1; D.X.boom.depthWrite = true; D.X.boom.needsUpdate = true;
   D.tailArrow.visible = false; if (fz.react) fz.react.visible = false; if (fz.lifts) for (const l of fz.lifts) l.visible = false; if (fz.fx) fz.fx.g.visible = false;
   for (const m of [D.X.lampR, D.X.lampY, D.X.lampB]) m.emissiveIntensity = 0; D.X.ledPanel.emissiveIntensity = 0.25;
   if (a.id === 'load' && !a.swapped && a.t > 0) fzSetVariant(a.to);
@@ -80,8 +90,8 @@ function fzOverlays(id, quiet) {
   } else { if (['fz-radar', 'fz-size'].includes($('#noteCard').dataset.kind)) renderNote(null); if (!quiet && was) focusOn([D.root], { pull: true }); }
 }
 // 液剤⇔粒剤。付けていない側の部品は隠す
-function fzSetVariant(v) {
-  fz.variant = v; for (const p of D.parts) if (PARTS[p.key] && PARTS[p.key].variant) p.hidden = PARTS[p.key].variant !== v;
+function fzSetVariant(v, all) {
+  fz.variant = v; for (const p of D.parts) if (PARTS[p.key] && PARTS[p.key].variant) p.hidden = PARTS[p.key].variant !== v; else if (all) p.hidden = false;
   if (S.selected && PARTS[S.selected.key].variant && PARTS[S.selected.key].variant !== v) select(null);
   if (S.isolated && PARTS[S.isolated] && PARTS[S.isolated].variant && PARTS[S.isolated].variant !== v) S.isolated = null;
   applyVisibility(); buildList(); syncFzChips();
@@ -100,7 +110,7 @@ function renderFzAbout() {
     <table class="pd-spec">
       ${fzRow('大きさ', '全長 3,665・全幅 770・全高 1,078 mm', '公式・全長はローターを含む')}${fzRow('ローター', 'メイン 3,115 mm・テール 550 mm', '公式')}
       ${fzRow('エンジン', '4サイクル水平対向2気筒 390 cc・20.6 kW', '公式・レギュラーガソリン')}${fzRow('重さ', '74.8 kg', '公式の取扱重量。燃料・オイル満タンと散布装置 L10 の本体を含み、散布タンクは除く')}
-      ${fzRow('積む量', '液剤 16 L×2／粒剤 15 kg×2', '公式')}${fzRow('自動散布', '最高 25 km/h・幅 10 m', '公式・オートパイロットのとき')}
+      ${fzRow('積む量', '液剤 16 L×2／粒剤 15 kg×2', '公式')}${fzRow('自動散布', '最高 25 km/h・幅 10 m', '公式・オートパイロットのとき。幅10 mはオプションのキットを付けた場合')}
       ${fzRow('型式認証', '第二種・第9号（令和7年9月12日）', '国土交通省の一覧。夜間・危険物の輸送・物件の投下')}
     </table>
     <h4>550クラスとのちがい</h4>
@@ -116,25 +126,26 @@ function renderFzNote(id) {
   const N = {
     auto: () => ({ title: 'オートパイロットで散布', html: `<div class="wt-top"><ol class="fz-steps">${FZ_SWIPES.map((s, i) => `<li data-i="${i}">${s}</li>`).join('')}</ol><p id="fzState" class="pd-state" aria-live="polite">飛行の準備ができました</p>
       <label class="fz-swipe" id="fzSwipeBox"><span id="fzSwipeLbl">スワイプで離陸</span><input type="range" id="fzSwipe" min="0" max="100" value="0" aria-label="スワイプで次へ進む"></label>
-      <div class="wt-hud"><div><span>速さ</span><b id="fzSpd">0 km/h</b></div><div><span>高さ</span><b id="fzAlt">0 m</b></div><div><span>散布</span><b id="fzSpray">切</b></div><div><span>まいた広さ</span><b id="fzArea">0 a</b></div></div></div>
-      <p>操作する人がするのは、タブレットの<b>4回のスワイプ</b>だけです（公式）。つまみを右へ動かすと進みます。待っていても自動で進みます。</p>
-      <p>散布は最高 25 km/h・幅 10 m。端では散布を止め、丸く回る<b>高速ターン</b>で折り返して、向きを変える時間を従来の約半分にしました（公式）。出す量は飛ぶ速さに合わせて変わります。</p>
-      <p class="caveat">田んぼは 30 m × 30 m の例で、ターンの形と速さ、散布の高さ（約2 m）、離陸の高さ（4 m）は図の例です。実際は人が近くに入らないことや風を確かめ、異常のときはすぐに操作を代われるように見守ります。</p>`, actions: [again()], onClose: () => fzStop() }),
-    swash: () => ({ title: '羽根の角度で飛ぶ', html: `<p id="fzState" class="pd-state">2枚の角度を同時に大きくします…</p><p><b>コレクティブ</b>: スワッシュプレートが上がると、2枚の羽根の角度が同時に大きくなり、揚力が増えて上昇します。</p><p><b>サイクリック</b>: スワッシュプレートが傾くと、羽根の角度が1回転のあいだに大きくなったり小さくなったりして、回転面が傾き、その向きへ進みます。</p><p>羽根は力を受けてから約4分の1回転遅れて持ち上がります。だから前へ傾けたいときは、後ろではなく、その手前の<b>右側</b>で角度を最大にします。</p>
+      <div class="wt-hud" aria-live="off"><div><span>速さ</span><b id="fzSpd">0 km/h</b></div><div><span>高さ</span><b id="fzAlt">0 m</b></div><div><span>散布</span><b id="fzSpray">切</b></div><div><span>まいた広さ</span><b id="fzArea">0 a</b></div></div></div>
+      <p>飛行中のおもな操作は、タブレットの<b>4回のスワイプ</b>です（公式）。その前に、ほ場を測って線を計画し、高さと速さを決め、段ごとに安全を確かめるのは人の仕事です。この図では、つまみを右へ動かすと進み、待っていても進みます。</p>
+      <p>散布は最高 25 km/h・幅 10 m（公式。幅10 mはオプションのキットを付けた場合）。まいた広さの「a（アール）」は、1 a が 10 m 四方です。</p>
+      <p class="caveat">田んぼは 30 m × 30 m の例で、端で散布を止めて折り返す形と速さ、エンジンをかける順番、散布の高さ（約2 m）、離陸の高さ（4 m）は図の例です。実際は人が近くに入らないことや風を確かめ、異常のときはすぐに操作を代われるように見守ります。</p>`, actions: [again()], onClose: () => fzStop() }),
+    swash: () => ({ title: '羽根の角度で飛ぶ', html: `<p id="fzState" class="pd-state">2枚の角度を同時に大きくします…</p><p><b>コレクティブ</b>: スワッシュプレートが上がると、2枚の羽根の角度が同時に大きくなり、揚力が増えて上昇します。</p><p><b>サイクリック</b>: スワッシュプレートが傾くと、羽根の角度が1回転のあいだに大きくなったり小さくなったりして、回転面が傾き、その向きへ進みます。</p><p>前へ傾けるには、回転面の後ろ側を持ち上げます。ただ、羽根は力を受けてから約4分の1回転遅れて持ち上がるので、角度を最大にするのは後ろではなく、その手前の<b>右側</b>です。</p>
       <p class="caveat">橙の矢印は羽根ごとの揚力。動きは大きめに、回転はごくゆっくり描いています。リンクのつながり方は簡略で、角度の値は図の例です。</p>`,
       actions: [['coll', '上昇・下降'], ['fwd', '前へ'], ['right', '右へ'], ['tail', '機首の向き']].map(([m, label]) => ({ label, fn: () => { if (!fz.act || fz.act.id !== 'swash') fzAction('swash'); Object.assign(fz.act, { m, auto: false, t: 0 }); fzSwashView(m); } })), onClose: () => fzStop() }),
     torque: () => ({ title: 'テールローターの役目', html: `<p id="fzState" class="pd-state">ホバリング中…</p><p>エンジンがローターを時計回りに回すと、その<b>反動</b>で機体は反時計回り（機首が左）へ回ろうとします（橙の弧）。右側にあるテールローターが尾を<b>左へ押し</b>（青い矢印）、反動を打ち消します。</p><p>左へ押し続けると、機体は左へ流れようとします。そこで<b>マストを右へ2.5度傾け</b>て、ローターの揚力の一部で右へ引き、釣り合わせています（傾きは FAZER R の記載）。</p>
       <p class="caveat">「テールローターの力がない」場面は、しくみを見せるための図です。実機でこうなるのは故障のときで、たいへん危険な状態です。</p>`, actions: [again()], onClose: () => fzStop() }),
     cover: () => ({ title: '中を見る: 動力の通り道', html: `<p id="fzState" class="pd-state">カウルを開きます…</p><p>1台のエンジンの回転が、<b>ミッション</b>でゆっくりになって<b>マスト</b>からメインローターへ、もう一方は<b>ドライブシャフト</b>で尾まで届いてテールローターへ伝わります。</p><p>歯車と軸でつながっているので、2つのローターはいつも同じ割合で回ります。</p><p class="caveat">内部の並びは技報のCAD図（前の機種 FAZER）から。カウルの開き方は説明用で、実機の外し方とは違います。</p>`, actions: [again(), { label: 'エンジンを切って見る', fn: () => { fzStop(true); setMode('cut'); } }], onClose: () => fzStop() }),
     load: () => ({ title: '散布装置を付け替える', html: `<p id="fzState" class="pd-state">付け替えています…</p><p>左右のタンクと腹の下の装置を替えて、液体の薬剤にも、粒の薬剤や肥料にも使います。</p><table class="pd-spec">${fzRow('液剤（L10）', '16 L×2・ギヤポンプとフラットノズル', '公式・8.2 kg（タンクを含む）')}${fzRow('粒剤（L1A）', '15 kg×2・直径30 cmの回る円盤', '公式・8.0 kg（ホッパーを含む）')}</table><p>左右に同じ量を積むのは、重心を真ん中に保つためです。</p><p class="caveat">動きは説明用で、実際の取り付けの手順ではありません。</p>`, actions: [{ label: fz.act && fz.act.to === 'liq' ? '粒剤にする' : '液剤にもどす', fn: () => { if (fz.act) fzStop(true); fzAction('load'); } }], onClose: () => { if (fz.act) fzStop(); } }),
-    lamp: () => ({ title: 'ランプで知らせる', html: `<p id="fzState" class="pd-state">ワーニングランプ…</p><p>遠くを飛ぶ機体の状態を、光で読み取ります。後ろの<b>ワーニングランプ</b>は赤・黄・青のLEDで、燃料の警告や速度維持モードなどを色と点滅で伝えます（技報）。</p><p>後ろの脚の内側の緑の光は、FAZER R AP で加わった<b>自動フライトランプ</b>。自動で飛んでいることを周りに知らせます（公式）。</p><p class="caveat">どの色が何を表すかの一覧は公開資料で確認できなかったので、図は色を順に光らせているだけです。</p>`, actions: [again()], onClose: () => fzStop() }),
-    radar: () => ({ title: 'レーダー', html: `<p>前と後ろのレーダーが障害物を、腹の下のレーダーが地面までの高さを測ります。</p><table class="pd-spec">${fzRow('前・後ろ', '15 m以内の障害物をランプで知らせる', 'FAZER R の記載')}${fzRow('下', 'ミリ波で高さを測り 1.5〜8 m に保つ', 'FAZER R の記載')}</table><p class="caveat">円錐は向きを示す概念図で、範囲の広さと長さは資料にありません。FAZER R AP の製品ページには、これらの数値の記載がありません。見つけるのを助ける装置で、見張りの代わりにはなりません。</p>`, actions: [back], onClose: () => fzOverlays(null) }),
+    lamp: () => ({ title: 'ランプで知らせる', html: `<p id="fzState" class="pd-state">ワーニングランプ…</p><p>遠くを飛ぶ機体の状態を、光で読み取ります。後ろの<b>ワーニングランプ</b>は赤・黄・青のLEDで、前の機種 FAZER では、燃料の警告や速度維持モードなどを色と点滅で伝えます（技報）。</p><p>後ろの脚の内側の緑の光は、FAZER R AP で加わった<b>自動フライトランプ</b>（公式）。名前から、自動で飛んでいることを周りに知らせるものと考えられます（推定）。</p><p class="caveat">どの色が何を表すかの一覧は公開資料で確認できなかったので、図は色を順に光らせているだけです。</p>`, actions: [again()], onClose: () => fzStop() }),
+    radar: () => ({ title: 'レーダー', html: `<p>前と後ろのレーダーが障害物を、腹の下のレーダーが地面までの高さを測ります。</p><table class="pd-spec">${fzRow('前・後ろ', '15 m以内の障害物をランプで知らせ、ブレーキをかける制御も働く', 'FAZER R の記載')}${fzRow('下', 'ミリ波で高さを測り 1.5〜8 m に保つ', 'FAZER R の記載')}</table><p class="caveat">円錐は向きを示す概念図で、範囲の広さと長さは資料にありません。FAZER R AP の製品ページには、これらの数値の記載がありません。見つけるのを助ける装置で、見張りの代わりにはなりません。</p>`, actions: [back], onClose: () => fzOverlays(null) }),
     size: () => ({ title: '大きさをくらべる', html: `<p>同じ縮尺で、<b>身長170 cmの人</b>と、青い半透明の<b>550クラスのクアッド</b>（対角550 mm・約2.4 kg）を並べています。</p><p>ローターの直径は 3.1 m。回っている間、羽根の先は見えにくく、とても速く動いています。近づかないことが何より大切です。</p>`, actions: [back], onClose: () => fzOverlays(null) }),
   };
   renderNote(Object.assign({ kind: 'fz-' + id }, N[id]()));
-  if (id === 'auto') { const r = $('#fzSwipe'), go = () => { if (+r.value >= 92) fzSwipeDone(); }; r.addEventListener('input', () => { if (fz.act) fz.act.touch = performance.now(); go(); }); r.addEventListener('change', () => { if (+r.value < 92) r.value = 0; }); }
+  if (id === 'auto') { const r = $('#fzSwipe'), go = () => { if (+r.value >= 92) fzSwipeDone(); }; r.addEventListener('input', () => { if (fz.act) fz.act.touch = performance.now(); go(); }); let ptr = false; r.addEventListener('pointerdown', () => { ptr = true; if (fz.act) fz.act.kbd = false; }); r.addEventListener('change', () => { if (ptr && +r.value < 92) r.value = 0; ptr = false; });   /* 指やマウスは途中で離すと元へもどる。キーボードと読み上げは少しずつ進める */
+    r.addEventListener('keydown', (e) => { if (!['ArrowRight', 'ArrowUp', 'PageUp', 'End'].includes(e.key)) return; e.preventDefault(); if (fz.act) { fz.act.touch = performance.now(); fz.act.kbd = true; } r.value = e.key === 'End' ? 100 : +r.value + 25; go(); }); }
 }
-function fzSwashView(m) { if (m === 'tail') frameBox([-0.02, -0.12, 0.28], [0.08, 0.04, 0.42], [0.86, 0.22, 0.46], 1.25); else frameBox([-0.062, 0.0, -0.062], [0.062, 0.070, 0.062], [-0.62, 0.30, -0.70], 0.62); }
+function fzSwashView(m) { if (m === 'tail') frameBox([-0.02, -0.12, 0.28], [0.08, 0.04, 0.42], [0.86, 0.22, 0.46], 1.25); else fzSceneFrame('swash'); }
 
 // ---------- 場面: オートパイロット散布 ----------
 // 図の1目盛りは実物の0.2倍。25 km/h = 1.39/秒、幅10 m = 2.0。田んぼは x −3〜3・z −1.2〜−7.2（30 m四方）
@@ -171,7 +182,7 @@ function fzAutoStart(a) {
   for (const o of [...D.arrows.thrust, ...D.arrows.rot]) o.userData.forceHide = true;
   const tgt = new THREE.Vector3(0, 0.0, 0), d = fzPortrait() ? 2.5 : 1.75; fzCamTo(tgt.clone().addScaledVector(_fzV.set(-0.52, 0.40, 0.76).normalize(), d), tgt); fzStepUI(a);
 }
-function fzStepUI(a) { const w = FZ_WAIT[a.ph], cur = w != null || a.fin ? a.step : a.step - 1; /* 待っている間は次の段、動いている間はいまの段を光らせる */ for (const li of $$('.fz-steps li')) { const i = +li.dataset.i; li.classList.toggle('done', i < cur); li.classList.toggle('now', i === cur); } const box = $('#fzSwipeBox'); if (box) box.classList.toggle('off', w == null); const r = $('#fzSwipe'); if (r) { r.disabled = w == null; r.value = 0; } if (w != null) fzText('#fzSwipeLbl', `スワイプで${FZ_SWIPES[a.step]}`); }
+function fzStepUI(a) { const w = FZ_WAIT[a.ph], cur = w != null || a.fin ? a.step : a.step - 1; /* 待っている間は次の段、動いている間はいまの段を光らせる */ for (const li of $$('.fz-steps li')) { const i = +li.dataset.i; li.classList.toggle('done', i < cur); li.classList.toggle('now', i === cur); } const box = $('#fzSwipeBox'); if (box) box.classList.toggle('off', w == null); const r = $('#fzSwipe'); if (r) { r.disabled = w == null; r.value = 0; } if (w != null) { fzText('#fzSwipeLbl', `スワイプで${FZ_SWIPES[a.step]}`); if (r) { r.setAttribute('aria-label', `${FZ_SWIPES[a.step]}（右へ動かすと進む）`); if (a.kbd) r.focus({ preventScroll: true }); } } }
 const FZ_WAIT = { ready: 'spin', high: 'go', done: 'home', over: 'land' };   // スワイプを待つ段 → 次の段
 function fzPhase(a, ph) { a.ph = ph; a.u = 0; a.touch = 0; a.from = { x: a.x, y: a.y, z: a.z, yaw: a.yaw }; fzStepUI(a); }
 function fzSwipeDone() { const a = fz.act; if (!a || a.id !== 'auto' || FZ_WAIT[a.ph] == null) return; const n = FZ_WAIT[a.ph]; a.step++; fzPhase(a, n); }
@@ -190,7 +201,7 @@ function stepFzAuto(a, dt) {
     case 'go': msg = '散布を始める地点へ移動'; if (mv(2.8, -2, F.HS, -1.2)) { fzPhase(a, 'spray'); a.s = 0; a.v = 0; } break;
     case 'spray': { const p0 = fzPath(a.s), vT = p0.turn ? F.VT : Math.min(F.V, Math.sqrt(F.VT * F.VT + 2 * F.ACC * p0.next)), end = Math.sqrt(2 * F.ACC * Math.max(0, FZ_LTOT - a.s)), want = Math.min(vT, end); a.v += clamp(want - a.v, -F.ACC * 1.6 * ds, F.ACC * ds); a.s = Math.min(FZ_LTOT, a.s + Math.max(a.v, 0.02) * ds);
       const p = fzPath(a.s); a.x = p.x; a.z = p.z; a.y = F.HS; a.yaw += fzAng(Math.atan2(-p.dx, -p.dz) - a.yaw) * (1 - Math.exp(-ds * 12)); spray = !p.turn && a.v > 0.1; if (!p.turn) a.area += Math.max(a.v, 0.02) * ds * 2 / (FZ_K * FZ_K) / 100;
-      fz.fx.band.geometry.setDrawRange(0, fz.fx.cum[Math.max(0, Math.floor(a.s / FZ_LTOT * fz.fx.bandN) - 1)]); msg = p.turn ? '高速ターン: 散布を止め、丸く折り返してとなりの列へ' : '計画した線の上を、決めた高さと速さで散布'; if (FZ_LTOT - a.s < 0.004) fzPhase(a, 'done'); break; }
+      fz.fx.band.geometry.setDrawRange(0, fz.fx.cum[Math.max(0, Math.floor(a.s / FZ_LTOT * fz.fx.bandN) - 1)]); msg = p.turn ? '端で散布を止め、折り返してとなりの列へ' : '計画した線の上を、決めた高さと速さで散布'; if (FZ_LTOT - a.s < 0.004) fzPhase(a, 'done'); break; }
     case 'done': msg = '散布が終わりました。その場でホバリング'; break;
     case 'home': { const T = 10.4, hy = Math.atan2(-(0 - f0.x), -(0 - f0.z)); const f = clamp((a.u - 1.2) / (T - 2.4), 0, 1), k = E(f); a.x = lerp(f0.x, 0, k); a.z = lerp(f0.z, 0, k); a.y = lerp(f0.y, F.H1, E(a.u / 1.6)); a.yaw = a.u < T - 1.2 ? f0.yaw + fzAng(hy - f0.yaw) * E(a.u / 1.2) : hy + fzAng(-hy) * E((a.u - T + 1.2) / 1.2); msg = '離陸した地点へもどります'; if (a.u >= T) { a.yaw = 0; fzPhase(a, 'over'); } break; }
     case 'over': msg = '着陸地点の上でホバリング'; break;
@@ -208,7 +219,7 @@ function stepFzAuto(a, dt) {
   a.hudT = (a.hudT || 0) - dt; if (a.hudT <= 0) { a.hudT = 0.12; if (fzPortrait()) a.farK = clamp(0.44 * innerHeight / Math.max(60, $('#dock').getBoundingClientRect().top - $('#noteCard').getBoundingClientRect().bottom), 1, 1.4);   /* 背の低い画面は、カードとドックの間が狭いぶん引く */ fzText('#fzState', msg); fzText('#fzSpd', `${Math.round(a.spd / FZ_K * 3.6)} km/h`); fzText('#fzAlt', `${(a.y / FZ_K).toFixed(1)} m`); fzText('#fzSpray', spray ? '散布中' : '切'); fzText('#fzArea', `${a.area.toFixed(1)} a`); }
   if (!S.camSpring) { const sh = wtCardShift(_fzS); const pt = fzPortrait(); if (pt) wtBandShiftV(sh, a, dt, 0.12); const tgt = _fzV.set(a.x, a.y * 0.8, a.z).add(sh), prev = _fzV2.copy(controls.target); controls.target.lerp(tgt, 1 - Math.exp(-dt * (pt ? 8 : 4)));
     camera.position.addScaledVector(prev.sub(controls.target).negate(), pt ? 0.92 : 0.86); { const wantD = a.ph === 'ready' || a.ph === 'spin' || a.ph === 'stop' ? 1.75 : a.ph === 'spray' ? 3.0 : 2.5, d = camera.position.distanceTo(controls.target), nd = d + (wantD * (pt ? 1.35 * (a.farK || 1) : 1) - d) * (1 - Math.exp(-dt * 0.9)); if (!a.zoomed) camera.position.sub(controls.target).multiplyScalar(nd / Math.max(d, 1e-3)).add(controls.target); } if (camera.position.y < 0.05) camera.position.y = 0.05; }
-  if (a.fin) { a.step = 4; fzStepUI(a); fz.act = null; fzEnd(a); syncBodyMode(); syncFzChips(); fzSceneClass(); fzText('#fzState', '着陸しました（もう一度で最初から）'); fzSync(); focusOn([D.root], { pull: true }); }
+  if (a.fin) { a.step = 4; fzStepUI(a); fz.act = null; fzEnd(a); syncBodyMode(); syncFzChips(); fzSceneClass(); fzText('#fzState', '着陸しました（もう一度で最初から）'); fzSync(); focusOn([D.root], { pull: true }); if (narrow()) setTimeout(() => { if (!fz.act) fzTurned(); }, 220); }   /* スマホはカードが元の場所へもどってから、置き直す */
 }
 
 // ---------- 場面: 羽根の角度・テールローター・中を見る・付け替え・ランプ ----------
@@ -233,7 +244,7 @@ function stepFzTorque(a, dt) {
   if (t > 14 && !a.front) { a.front = true; frameBox([-0.32, -0.10, -0.2], [0.32, 0.20, 0.2], [0.02, 0.10, -1], 1.05); }
   for (const o of D.arrows.rot) o.visible = true; fzText('#fzState', msg);
 }
-const FZ_DRIVE = [['engine', ['engine', 'cylinder', 'piston', 'crank'], 'エンジンが回転の力を生みます（6,000回転/分・技報の FAZER の値）'], ['transmission', ['transmission'], 'ミッションが約7分の1の回転に落とし、大きな力にします'], ['mast', ['mast', 'head', 'grip', 'blade'], 'マストからメインローターへ（840回転/分）'], ['shaft', ['driveShaft'], 'もう一方は、テールの中のドライブシャフトで後ろへ'], ['tail', ['tailGear', 'tailRotor'], '尾のギアケースで横向きに変えて、テールローターへ']];
+const FZ_DRIVE = [['engine', ['engine', 'cylinder', 'piston', 'crank'], 'エンジンが回転の力を生みます'], ['transmission', ['transmission'], 'ミッションが回転をゆっくりにして、大きな力にします'], ['mast', ['mast', 'head', 'grip', 'blade'], 'マストからメインローターへ（840回転/分）'], ['shaft', ['driveShaft'], 'もう一方は、テールの中のドライブシャフトで後ろへ'], ['tail', ['tailGear', 'tailRotor'], '尾のギアケースで横向きに変えて、テールローターへ']];
 function stepFzCover(a, dt) {
   a.t += dt; const t = a.t, k = pdEase(t / 1.6), mo = D.motors[0]; mo.rpmTarget = t > 1.6 ? 160 : 0; mo.rpmRate = 2;
   const Q0 = new THREE.Quaternion(), set = (p, x, y, z) => { p.anim = { pos: new THREE.Vector3(x, y, z).divideScalar(FZ_K).multiplyScalar(k), quat: Q0 }; };
@@ -253,7 +264,7 @@ function stepFzLoad(a, dt) {
 }
 function stepFzLamp(a, dt) {
   a.t += dt; const X = D.X, i = Math.floor(a.t / 1.6) % 4, bl = (a.t % 0.8) < 0.5 ? 1 : 0.05; [X.lampR, X.lampY, X.lampB].forEach((m, k) => { m.emissiveIntensity = i === k ? 3.2 * bl : 0; }); X.ledPanel.emissiveIntensity = i === 3 ? 2.6 : 0.2;
-  fzText('#fzState', ['ワーニングランプ: 赤', 'ワーニングランプ: 黄', 'ワーニングランプ: 青', '自動フライトランプ: 緑（自動で飛んでいるしるし）'][i]);
+  fzText('#fzState', ['ワーニングランプ: 赤', 'ワーニングランプ: 黄', 'ワーニングランプ: 青', '自動フライトランプ: 緑'][i]);
 }
 
 // 飛行の原理の表示（基数の%のかわりに、3つの操作の効き具合）
@@ -262,10 +273,11 @@ function fzFlightTab() { const c = fz.c, w = (v, a, b, z) => Math.abs(v) < 0.25 
 
 // ---------- 毎フレーム ----------
 function stepFz(dt) {
-  if (S.explode > 0.02 && fz.act) fzStop(true);
+  if (S.explode > 0.02 && (fz.act || fz.radarOn || fz.sizeOn)) { const w = fzWide(), k = $('#noteCard').dataset.kind; if (fz.act) fzStop(true); fzOverlays(null, true); if (['fz-radar', 'fz-size'].includes(k)) renderNote(null); if (w) { fzSync(); focusOn([D.root], { pull: true }); } }   /* 分解を始めたら場面を閉じ、遠くを見ていた視点を機体へもどす */
   { const sup = fz.sizeOn || fz.radarOn || !!fz.act; if (sup !== fz._sup) { fz._sup = sup; S.labelsSuppressed = sup; } }
   const a = fz.act, mo = D.motors[0]; fz.want = null;
   if (a) ({ auto: stepFzAuto, swash: stepFzSwash, torque: stepFzTorque, cover: stepFzCover, load: stepFzLoad, lamp: stepFzLamp })[a.id](a, dt);
+  if (a && a.id !== 'auto') { const q = a.t > 24; if (q !== !!a.quiet) { a.quiet = q; const e = $('#fzState'); if (e) e.setAttribute('aria-live', q ? 'off' : 'polite'); } }   /* 同じ説明のくり返しは、2周目から読み上げない */
   const on = mo.rpm > 600;
   if (!fz.want) {   // 「とばす」: 機体の動きから、いまの3つの操作を求める
     const st = body.stick; fz.want = !on ? { coll: -4, fwd: 0, right: 0, tail: 0 } : body.mode === 'demo' ? { coll: S.flight === 'climb' ? 2.6 * Math.sin(body.t * 1.1) : 0, fwd: S.flight === 'pitch' ? 4 * Math.cos(body.t) : 0, right: S.flight === 'roll' ? 4 * Math.cos(body.t) : 0, tail: S.flight === 'yaw' ? 0.8 : 0 }
@@ -298,9 +310,11 @@ function initFz() {
   fz.person = buildPerson(); fz.person.scale.setScalar(FZ_K); fz.person.position.set(-0.36, -0.158, -0.18); fz.person.visible = false; scene.add(fz.person);
   fz.ghost = pd6bQuadGhost(); fz.ghost.scale.setScalar(FZ_K); fz.ghost.position.set(-0.30, -0.158 + 0.156 * FZ_K, 0.22); fz.ghost.visible = false; scene.add(fz.ghost);
   fz.lifts = D.grips.map(g => { const l = arrowMesh(0xef6a2d, 0.03, 0.0016); l.scale.setScalar(1 / FZ_K); l.position.set(0, 0.03, -0.30); l.visible = false; g.parent.add(l); return l; });
+  { const z = () => { if (fz.act) fz.act.zoomed = true; }; canvas.addEventListener('wheel', z, { passive: true }); canvas.addEventListener('touchmove', e => { if (e.touches.length > 1) z(); }, { passive: true }); }   /* 自分で寄り引きしたら、場面のあいだは距離を勝手にもどさない */
+  $('#noteClose').addEventListener('click', () => { if (narrow() && !fzPortrait()) setTimeout(() => { if (!fzBusy()) fzTurned(); }, 200); });   /* 横向き: カードをよけていた機体を真ん中へもどす */
   fz.react = rotationArc(1, 0.17); fz.react.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.color.set(0xef6a2d); } o.userData.noPart = o.userData.noPick = o.userData.noAO = true; }); fz.react.position.y = -0.02; fz.react.visible = false; D.root.add(fz.react);
   fz._gear = D.parts.filter(p => ['skid', 'wheel', 'tailSkid', 'tailRotor', 'nozzle', 'antenna'].includes(p.key)).map(p => p.obj);
-  let v = 'liq'; const q = new URLSearchParams(location.search), pk = q.get('p') || q.get('iso'); if (pk && PARTS[pk] && PARTS[pk].variant) v = PARTS[pk].variant;
+  let v = new URLSearchParams(location.search).get('fzv') === 'gran' ? 'gran' : 'liq'; const q = new URLSearchParams(location.search), pk = q.get('p') || q.get('iso'); if (pk && PARTS[pk] && PARTS[pk].variant) v = PARTS[pk].variant;
   fzSetVariant(v); stepFz(0); fzFrame(null, 1.2);
-  if (!SHARE_KEYS.some(k => q.has(k))) setTimeout(() => { if (!$('#noteCard').dataset.kind) { renderFzAbout(); fzFrame(); } }, 900);
+  if (!SHARE_KEYS.some(k => q.has(k))) fz.intro = setTimeout(() => { if (!$('#noteCard').dataset.kind && S.tab === 'see' && !fz.act) { renderFzAbout(); fzFrame(); } }, 900);
 }

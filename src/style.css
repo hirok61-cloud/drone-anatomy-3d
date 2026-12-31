@@ -844,10 +844,27 @@ body.m4-ir #gl { filter: grayscale(1) contrast(1.35) brightness(.82); }
 /* 映像の中の小さなボタンは、見た目はそのままで押せる範囲だけ上下に広げる */
 @media (pointer: coarse) { .fpv-seg button { position: relative; } .fpv-seg button::after { content: ''; position: absolute; inset: -4px -5px; } }
 /* 自動で飛ぶ場面のカード（スマホ）: 見出し・計器・ボタンの帯で透け方が違うと継ぎ目が出るので、1枚の不透明な面にする */
-@media (max-width: 1100px) { body.alt-scene #noteCard:is([data-kind=wt-flight], [data-kind=fz-auto]) { background: linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg); } body.alt-scene #noteCard:is([data-kind=wt-flight], [data-kind=fz-auto]) .wt-top { background: none; box-shadow: none; } }
-/* 横向きのスマホ: スティックは左右の端へ。真ん中の機体に重ねない */
-@media (max-height: 480px) and (max-width: 1100px) { body:not(.fpv):not(.wt-pilot) #sticks { left: calc(16px + var(--sal)); right: calc(16px + var(--sar)); transform: none; width: auto; justify-content: space-between; align-items: flex-end; pointer-events: none; } body:not(.fpv):not(.wt-pilot) #sticks > * { pointer-events: auto; } }
+@media (max-width: 1100px) { body.alt-scene #noteCard:is([data-kind=wt-flight], [data-kind=fz-auto]) { background: linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg); } body.alt-scene #noteCard:is([data-kind=wt-flight], [data-kind=fz-auto]) .wt-top { background: linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg); box-shadow: none; } }   /* 上に貼りつく帯も同じ不透明の面にする（透明だと、送った文章が計器に重なる） */
+/* 横向きのスマホ: スティックは左右の端へ。真ん中の機体に重ねない（説明カードが左に出ている間は、カードと重なるので元の真ん中のまま。FAZER はカードのほうを引っ込める） */
+@media (max-height: 480px) and (max-width: 1100px) { body:is(.fazer, :not(:has(#noteCard:not([hidden])))):not(.fpv):not(.wt-pilot) #sticks { left: calc(16px + var(--sal)); right: calc(16px + var(--sar)); transform: none; width: auto; justify-content: space-between; align-items: flex-end; pointer-events: none; } body:is(.fazer, :not(:has(#noteCard:not([hidden])))):not(.fpv):not(.wt-pilot) #sticks > * { pointer-events: auto; } }
 /* 背の低い縦のスマホ: 飛行の原理は、いま使っている操作の表を先に見せる */
 @media (max-width: 760px) and (max-height: 640px) and (min-height: 481px) { body.fazer #noteCard[data-kind=flight] #noteBody { display: flex; flex-direction: column; } body.fazer #noteCard[data-kind=flight] .mtab { order: -1; margin: 0 0 6px; } }
 /* 背の低い縦のスマホ: 説明を開いている間は視点の列をたたみ、機体の場所を広げる（カードを閉じると戻る） */
 @media (max-width: 760px) and (max-height: 640px) and (min-height: 481px) { body.fazer:has(#noteCard:is([data-kind^=fz-], [data-kind=flight]):not([hidden])) #viewCol { display: none; } }
+@media (max-width: 760px) and (max-height: 480px) {   /* 小さいスマホの横向き: カードを左へ立て、開いている間は視点の列をたたんで、右に機体の場所を空ける */
+  body.fazer #noteCard { width: min(330px, 48vw); max-height: calc(100vh - var(--dock-h) - 84px - var(--sat) - var(--sab)); }
+  body.fazer #noteCard .note-actions { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 4px; padding-top: 4px; padding-bottom: 4px; } body.fazer #noteCard .note-actions button { white-space: nowrap; flex: none; min-height: 28px; padding: 4px 10px; }
+  body.fazer #noteCard[data-kind=fz-auto] { padding-top: 6px; } body.fazer .fz-steps li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.fazer:has(#noteCard:is([data-kind^=fz-], [data-kind=flight]):not([hidden])) #viewCol { display: none; }
+}
+/* 横向きのスマホ: 左のスティックと説明カードを重ねない。「大きく読む」の帯は、カードを開いている間は出さない（カードが上へ押し出される） */
+@media (max-width: 1100px) and (max-height: 480px) { body.fazer.sticks-on #noteCard { display: none; } }
+@media (max-height: 480px) and (max-width: 1100px) { body.big:has(#noteCard:not([hidden])) #bigBand { display: none; } body.big #noteCard { bottom: calc(var(--dock-h) + 8px + var(--sab)); } }
+@media (max-width: 400px) { .fz-steps li { font-size: 10px; letter-spacing: -.03em; white-space: nowrap; } }
+/* タブレットの縦: カードを横いっぱいの低い帯にし、上（自動散布）か下（ほか）へ寄せて機体の場所を空ける */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  body.fazer #noteCard { left: 14px; width: calc(100vw - 28px); bottom: calc(var(--dock-h) + 14px); max-height: 27vh; }
+  body.fazer.alt-scene #noteCard[data-kind=fz-auto] { top: calc(var(--sat) + 72px); bottom: auto; max-height: 27vh; }
+  body.fazer.sticks-on #noteCard { bottom: calc(var(--dock-h) + 150px); max-height: 17vh; }
+  body.fazer:not(.alt-scene) #viewCol { top: calc(var(--sat) + 72px); bottom: auto; }
+}

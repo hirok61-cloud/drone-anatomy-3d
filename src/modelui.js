@@ -4,7 +4,7 @@ function setModel(m) {
   try { sessionStorage.setItem('drone3d.model', m); } catch (e) {}
   const u = new URL(location.href);
   if (m !== 'q550') u.searchParams.set('model', m); else u.searchParams.delete('model');
-  for (const k of SHARE_KEYS) u.searchParams.delete(k); u.searchParams.delete('m4v'); u.searchParams.delete('m4acc');   /* 部品の名前が機種ごとに違うので、共有の状態は持ち越さない */
+  for (const k of SHARE_KEYS) u.searchParams.delete(k); u.searchParams.delete('m4v'); u.searchParams.delete('m4acc'); u.searchParams.delete('fzv');   /* 部品の名前が機種ごとに違うので、共有の状態は持ち越さない */
   u.hash = '';
   $('#loading').classList.remove('gone'); $('#loadMsg').textContent = `${MODEL_NAME[m] || '550クラス'} を組み立てています…`;
   setTimeout(() => { try { location.assign(u.toString()); } catch (e) { location.reload(); } }, 30);

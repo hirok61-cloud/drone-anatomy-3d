@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | S1 | ヤマハ発動機 FAZER R AP 製品ページ | https://www.yamaha-motor.co.jp/ums/heli/fazer_r_ap.html |
 | S2 | 同 FAZER R 製品ページ | https://www.yamaha-motor.co.jp/ums/heli/fazer_r.html |
-| S3 | ニュースリリース 2022-10-06（FAZER R AP 発売） | https://global.yamaha-motor.com/jp/news/2022/1006/fazer.html |
+| S3 | ニュースリリース 2022-10-06（FAZER R AP の開発の発表） | https://global.yamaha-motor.com/jp/news/2022/1006/fazer.html |
 | S4 | ニュースリリース 2025-09-25（第二種型式認証） | https://global.yamaha-motor.com/jp/news/2025/0925/fazer.html |
 | S5 | ヤマハ発動機技報 No.49（FAZER） | https://global.yamaha-motor.com/jp/profile/technical/feature/pdf/browse/49ts03.pdf |
 | S6 | ヤマハ発動機技報（RMAX） | https://global.yamaha-motor.com/jp/design_technology/technical/pdf/chapters/YMC-TR28_Product_06.pdf |
@@ -31,7 +31,7 @@
 | 機体長／ランナー長 | 2,823 mm／872 mm | S1 公式の図 |
 | 取扱重量 | 74.8 kg（オイル・燃料満タン＋L10本体、散布タンクを除く） | S1 公式 |
 | エンジン | 4サイクル水平対向2気筒 390 cc・20.6 kW・セルスターター・レギュラーガソリン | S1 公式 |
-| 冷却・動弁／回転数 | 水冷・OHV／6,000 rpm | S5 技報（FAZER） |
+| 冷却・動弁 | 水冷・OHV（6,000 rpm は最高出力が出るときの回転数で、ふだんの回転数ではない） | S5 技報（FAZER） |
 | 燃料／マフラー | 5.8 L／チタン | S2 FAZER R |
 | マストの傾き | 右へ2.5度 | S2 FAZER R |
 | ローター回転数・ブレード | 840 rpm、1枚 約1,700 g、左右差5 g未満 | S7 |
@@ -48,10 +48,10 @@
 ## オートパイロット（S1・S3 公式）
 
 - 操作はタブレットの4回のスワイプ（離陸・散布開始・着陸地点への移動・着陸）。地上側は agFMS-IIh。
-- 測位はネットワーク型RTKまたはRTK-GNSS。GNSSは2個。GNSSを失ったときは慣性センサーなどで位置を保つ。
-- 散布は時速25 km・幅10 m（APモード時）。高速ターンアシストは端で散布を止め、減速・ターン・加速を自動で行い、時間は従来の約半分。
+- 測位はネットワーク型RTKまたはRTK-GNSS。GNSSは2個。GNSSを失ったときは自動で位置を保つホバリングに移る。
+- 散布は時速25 km・幅10 m（APモード時。幅10 mはオプションの「10m幅散布装置キット」が必要）。高速ターンアシスト（オートパイロットとは別のモード。端で操縦者がスイッチを切る）は端で散布を止め、減速・ターン・加速を自動で行い、時間は従来の約半分。
 - 自動フライトランプ（緑のLED）。薬剤が残り少なくなると、散布と自動飛行を止めてホバリングする。
-- FAZER R の装備（S2）：前後の障害物レーダー（15 m以内でランプが知らせる）、対地高度1.5〜8 mの保持、10分アイドリングが続くと自動停止、騒音70 dB(A)（50 m）。
+- FAZER R の装備（S2）：前後の障害物レーダー（15 m以内でランプが知らせる）、対地高度1.5〜8 mの保持、10分アイドリングが続くと自動停止、騒音70 dB。
 
 ## 制度（判定はしない）
 
