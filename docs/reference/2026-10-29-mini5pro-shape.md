@@ -50,7 +50,7 @@
 
 ## 1. 使った画像の一覧
 
-保存先：`/private/tmp/claude-501/-Users-kameda-hirofumi-Desktop/67ca8ea7-f2ca-4761-b4c3-0b1977c84854/scratchpad/mini5/img/`（公式ページ分 `pc/`、ストア分 `store/`、取説の書き出し `um/`、QSG `qsg/`、Tom's Guide `tg/`）。縮小・目盛り入りの確認画像は `…/mini5/v/`。
+保存先：`作業用の一時フォルダ/mini5/img/`（公式ページ分 `pc/`、ストア分 `store/`、取説の書き出し `um/`、QSG `qsg/`、Tom's Guide `tg/`）。縮小・目盛り入りの確認画像は `…/mini5/v/`。
 
 ### 公式（DJIストア https://store.dji.com/jp/product/dji-mini-5-pro）
 | ファイル | 元URL | 向き・内容 |

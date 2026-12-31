@@ -12,7 +12,7 @@
 開発サーバー（`http://127.0.0.1:8941`）は起動済みです。確認は必ず画像で行います。
 
 ```bash
-cd "/Users/kameda_hirofumi/Desktop/ドローン関連/ドローン構造3D"
+cd ドローン構造3D
 tools/shapelab.sh docs/review/shapes/<id>.png "shape=<id>"      # 約3秒。PNG を Read で開いて自分の目で見る（小さめの画像）
 tools/shapelab.sh docs/review/shapes/<id>.png "shape=<id>&z=1"  # 細部まで見たいときだけ（大きい画像。読む量が倍以上になるので、ここぞという時に）
 tools/shapelab.sh --report "shape=<id>"                          # 報告だけを文字で見る（警告・部品ごとの点の数・縦横比）。画像を読むより桁違いに安い

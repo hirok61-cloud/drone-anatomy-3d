@@ -39,7 +39,7 @@
 
 ## 1. 使った画像の一覧
 
-保存先：`/private/tmp/claude-501/-Users-kameda-hirofumi-Desktop/67ca8ea7-f2ca-4761-b4c3-0b1977c84854/scratchpad/m4img/`（公式ページ分は `pc/`、Heliguy分は `heliguy/`、販売店分は `shop/`、取説の書き出しは `um/`・`mm/`・`acc/`・`qsg/`）
+保存先：`作業用の一時フォルダ/m4img/`（公式ページ分は `pc/`、Heliguy分は `heliguy/`、販売店分は `shop/`、取説の書き出しは `um/`・`mm/`・`acc/`・`qsg/`）
 
 ### 公式（DJI）
 | ファイル | 元URL | 向き・内容 |

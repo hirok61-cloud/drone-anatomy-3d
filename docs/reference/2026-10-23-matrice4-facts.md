@@ -31,7 +31,7 @@
 | S15 | 国土交通省「適合しているとして届出があったリモートID機器等の一覧」 | https://www.mlit.go.jp/koku/content/001484158.pdf （掲載ページ https://www.mlit.go.jp/koku/koku_ua_registration.html ） | **最終更新日：令和8年7月8日**、3ページ | 取得してテキスト化 |
 | S16 | DJI公式 3Dモデル（STEP）※**未ダウンロード** | https://dl.djicdn.com/downloads/DJI_Matrice_4_Series/M4T_v2.stp | S6の掲載日 2025-10-31、v2、157,972,937 バイト（約158 MB） | サイズ確認のみ（下の「3Dモデル化の参考」参照） |
 
-ダウンロードしたPDF（S7〜S11）は `/private/tmp/claude-501/-Users-kameda-hirofumi-Desktop/67ca8ea7-f2ca-4761-b4c3-0b1977c84854/scratchpad/m4docs/` にある（作業用の一時領域。セッション終了で消える可能性あり）。
+ダウンロードしたPDF（S7〜S11）は `作業用の一時フォルダ/m4docs/` にある（作業用の一時領域。セッション終了で消える可能性あり）。
 
 ---
 

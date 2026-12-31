@@ -57,7 +57,7 @@
 
 ## 1. 使った画像の一覧
 
-保存先：`/private/tmp/claude-501/-Users-kameda-hirofumi-Desktop/67ca8ea7-f2ca-4761-b4c3-0b1977c84854/scratchpad/wingtra/img/`（公式サイト `web/`、仕様書 PDF の書き出し `spec/`、Knowledge Base `kb/`、Advexure `adv/`、DroneXL `dxl/`、KOREC ほか販売店 `shop/`、YouTube サムネイル `yt/`）。目盛り入り・計測線入りの確認画像は `…/wingtra/v/`（例：`v/gs05_annot.png`＝真上図に本書の前縁・後縁・ヒンジ線・モーター・ロッド・原点を重ねたもの）。
+保存先：`作業用の一時フォルダ/wingtra/img/`（公式サイト `web/`、仕様書 PDF の書き出し `spec/`、Knowledge Base `kb/`、Advexure `adv/`、DroneXL `dxl/`、KOREC ほか販売店 `shop/`、YouTube サムネイル `yt/`）。目盛り入り・計測線入りの確認画像は `…/wingtra/v/`（例：`v/gs05_annot.png`＝真上図に本書の前縁・後縁・ヒンジ線・モーター・ロッド・原点を重ねたもの）。
 
 ### 公式 Knowledge Base（https://knowledge.wingtra.com/en/getting-started-with-wingtraray ）
 | ファイル | 元URL | 向き・内容 |

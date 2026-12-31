@@ -54,7 +54,7 @@
 | S31 | 総務省 情報通信審議会 資料143-6「60GHz帯の周波数の電波を使用する無線設備の高度化に向けた技術的条件」の検討開始について | https://www.soumu.go.jp/main_content/000627920.pdf | 令和元年6月18日 | テキスト化 | 公式（国） |
 | S32 | TechCrunch「Mapping drone startup Wingtra is charting a new future after landing $22M」 | https://techcrunch.com/2023/03/21/wingtra/ | 2023-03-21 | WebFetch | 報道 |
 
-ダウンロードしたPDF・画像は `/private/tmp/claude-501/-Users-kameda-hirofumi-Desktop/67ca8ea7-f2ca-4761-b4c3-0b1977c84854/scratchpad/wingtra/` にある（作業用の一時領域。セッション終了で消える可能性あり）。マニュアル全文テキストは同フォルダの `um-text.txt`、マニュアルの図は `img/`、GEN II仕様書テキストは `gen2-text.txt`。
+ダウンロードしたPDF・画像は `作業用の一時フォルダ/wingtra/` にある（作業用の一時領域。セッション終了で消える可能性あり）。マニュアル全文テキストは同フォルダの `um-text.txt`、マニュアルの図は `img/`、GEN II仕様書テキストは `gen2-text.txt`。
 
 ### 3Dモデル・外形寸法図の有無
 - **S2 p.9 に外形寸法図（側面図・平面図）がある**（→ 3.2）。各部名称図は S2 p.7。

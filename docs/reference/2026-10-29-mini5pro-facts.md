@@ -33,7 +33,7 @@
 | S16 | 国土交通省「型式認証を取得している無人航空機一覧」 | https://www.mlit.go.jp/koku/content/002008366.pdf | **令和8年6月19日現在**、2ページ | テキスト化 |
 | S17 | 国土交通省「無人航空機登録要領」 | https://www.mlit.go.jp/koku/content/001442849.pdf （掲載ページ https://www.mlit.go.jp/koku/koku_ua_registration.html の「関連資料」） | 令和6年12月2日改正（国空無機第66200号）が最新の改正、18ページ | テキスト化 |
 
-ダウンロードしたPDFは `/private/tmp/claude-501/-Users-kameda-hirofumi-Desktop/67ca8ea7-f2ca-4761-b4c3-0b1977c84854/scratchpad/mini5/docs/` にある（作業用の一時領域。セッション終了で消える可能性あり）。
+ダウンロードしたPDFは `作業用の一時フォルダ/mini5/docs/` にある（作業用の一時領域。セッション終了で消える可能性あり）。
 
 ### 3Dモデル・外形寸法図の有無
 - S5（ダウンロードページ）に載っているのは、アプリ（DJI Fly / DJI Store / DJI Simulator）、DJI Assistant 2、D-Log M→Rec.709 LUT、マニュアル類（リリースノート、クイックスタートガイド×2、安全ガイドライン×2、ユーザーマニュアル、2WAY充電ハブ ユーザーガイド、クイックリリース 360°プロペラガード ユーザーガイド）だけ。**3Dモデル（STEP/STL等）や外形寸法図は無い**。[S5]
