@@ -411,7 +411,7 @@ const bandK = () => narrow() ? 1 / (S.bandFrac || 1) : 1;
 function applyBand(bf) {
   const old = S.bandFrac; S.bandFrac = bf; if (old == null || Math.abs(bf - old) < 0.02) return;
   if ((typeof theater !== 'undefined' && theater.active) || (typeof whatif !== 'undefined' && whatif.active) || (typeof descent !== 'undefined' && descent.active) || (typeof dshow !== 'undefined' && dshow.on) || altBodyOwned()) return;   /* 台本が組んだ画には触らない（機種の場面も。カードが出て帯が狭まるたびに引くと、スマホでは機体が点になる） */
-  const k = old / bf;
+  const k = D.heli && S.fitD && H > W ? S.fitD(bf) / S.fitD(old) : old / bf;
   // 帯の高さに比例して寄せると、横に広い機体(PD6B等)は横幅が画面からはみ出す。機体全体を見ていたときは、横幅が収まる距離より寄らない
   const fitK = (d0) => { if (!D.halfSpan || k >= 1) return k; const dmin = D.halfSpan * 1.32 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.3, camera.aspect)); return d0 >= dmin * 0.98 ? Math.max(k, dmin / d0) : k; };
   const capK = (d0) => Math.min(fitK(d0), camera.far * 0.75 / Math.max(1e-6, d0));   /* 帯が狭まって引くときも、描画できる距離(camera.far)の内側に留める（越えると機体が描かれず真っ黒になる） */
@@ -432,6 +432,13 @@ function focusOn(objs, opts = {}) {
   const dtAlt = IS_ALT && !narrow();   /* パソコン幅の機種ものは、ドックの高さぶん縦を、右の視点ボタン列とラベルの分だけ横を狭めて収める */
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / bandK() * (dtAlt ? clamp((H - bottomCover() - topCover()) / H, 0.5, 1) : 1), tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(IS_ALT ? 0.4 : 0.6, camera.aspect) * (dtAlt ? 0.86 : 1);   /* 翼幅の広い機種は、縦長の画面の本当の横幅で収める */ let need = 0.05; const rel = new THREE.Vector3();   /* 縦はシートに隠れない帯の高さで見る */
   for (const q of pts) { rel.copy(q).sub(sph.center); const t = rel.dot(dir); need = Math.max(need, Math.abs(rel.dot(right)) / tanH + t, Math.abs(rel.dot(up)) / tanV + t); }
+  if (D.heli && narrow() && H > W) {   /* 縦のスマホのヘリ: 前後に長くローターが大きいので、見えている帯に縦と横のどちらかがちょうど収まる距離を測って決める（帯が変わったら applyBand が同じ式で決め直す） */
+    const tn = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), m = (opts.margin || 1.18) * (S.tab === 'fly' ? 1.14 : objs[0] === D.root ? 1.05 : 1), ctr = sph.center.clone();   /* 飛んでいる間は浮き沈みと傾きのぶん余らせる */
+    if (objs[0] === D.root && D.rotor && S.explode < 0.02) { const h = D.motors[0].group.getWorldPosition(new THREE.Vector3()); for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(Math.cos(i * Math.PI / 4) * D.rotor.R, 0, Math.sin(i * Math.PI / 4) * D.rotor.R).add(h); pts.push(p); box.expandByPoint(p); } box.getCenter(ctr); ctr.y += 0.015; }   /* 回っている羽根の円まで入れる */
+    S.fitD = (bf) => { let n = 0.05; for (const q of pts) { rel.copy(q).sub(ctr); const t = rel.dot(dir); n = Math.max(n, Math.abs(rel.dot(right)) / (tn * camera.aspect) + t, Math.abs(rel.dot(up)) / (tn * bf) + t); } return n * m + 0.02; };
+    const bf = S.bandFrac = clamp((H - bottomCover() - topCover()) / H, 0.16, 1), d = clamp(S.fitD(bf), opts.min != null ? opts.min : 0.12, camera.far * 0.75);
+    flyTo(ctr.clone().addScaledVector(dir, d), ctr, 900, opts.pull !== false); return;
+  }
   const dist = clamp((need * (opts.margin || 1.18) + 0.02) * viewScale(), (opts.min != null ? opts.min : (D.focusMin || 0.12)) * viewScale(), (opts.max || 3.2) * viewScale() * bandK());
   const dur = 600 + 500 * clamp((camera.position.distanceTo(sph.center.clone().addScaledVector(dir, dist)) + controls.target.distanceTo(sph.center)) / 0.6, 0, 1);
   flyTo(sph.center.clone().addScaledVector(dir, dist), sph.center, dur, opts.pull !== false);
@@ -441,7 +448,7 @@ function setView(v) {
   if (v === 'inside') {
     const mo = D.motors[0]; const c = mo.group.localToWorld(new THREE.Vector3(0, 0.02, 0));
     const u = new THREE.Vector3(1, 0, 0).applyQuaternion(mo.arm.getWorldQuaternion(new THREE.Quaternion())); const tan = new THREE.Vector3(u.z, 0, -u.x); const vs = viewScale();
-    if (D.insideDir) { const b = new THREE.Box3().setFromObject(D.enginePart.obj).union(new THREE.Box3().setFromObject(D.batPart.obj)); b.min.y -= (b.max.y - b.min.y) * (narrow() ? 0.55 : 1.25); frameBox(b.min.toArray(), b.max.toArray(), D.insideDir, 0.95); return; }   /* 切り口が下の操作パネルに隠れないよう、下に余白をとる */
+    if (D.insideDir) { const b = new THREE.Box3().setFromObject(D.enginePart.obj).union(new THREE.Box3().setFromObject(D.batPart.obj)); b.min.y -= (b.max.y - b.min.y) * (!narrow() ? 1.25 : H > W ? 0.25 : 0.55); frameBox(b.min.toArray(), b.max.toArray(), D.insideDir, narrow() && H > W ? 1.12 : 0.95); return; }   /* 切り口が下の操作パネルに隠れないよう、下に余白をとる */
     if (IS_ALT) { pdFrame([mo.group, D.batPart.obj], { pull: true, margin: 1.12, dir: u.clone().multiplyScalar(0.19).addScaledVector(tan, 0.12).add(new THREE.Vector3(0, 0.14, 0)).normalize() }); return; }   /* 切ったモーターとバッテリーの両方を、カードと部品の一覧を避けた枠に収める */
     flyTo(c.clone().addScaledVector(u, 0.19 * vs).addScaledVector(tan, 0.12 * vs).add(new THREE.Vector3(0, 0.015 * vs, 0)), c, 1100);
   } else if (IS_ALT && VIEWS[v]) { const [p] = VIEWS[v]; focusOn([D.root], { dir: new THREE.Vector3(...p).normalize(), pull: true, margin: 1.12 });   /* 機種ごとに大きさが違うので、向きだけ決めて枠に収める */
@@ -501,7 +508,7 @@ function resize() {
   if (typeof fpv === 'object' && fpv.on) { camera.aspect = W / H; camera.clearViewOffset(); camera.updateProjectionMatrix(); S.bandFrac = 1; onResizedFpv(); if (typeof onResized === 'function') onResized(); S.aoDirty = true; return; }   /* カメラの映像は画面いっぱい。帯のずらしはしない */
   camera.aspect = narrow() ? W / H : (W - 384) / H;
   if (!narrow()) { const sh = IS_ALT ? (bottomCover() - topCover()) * 0.5 : 0; camera.setViewOffset(W - 384, H, 0, Math.abs(sh) > 12 ? sh : 0, W, H); }   /* 右パネルの分だけ左に寄せる。機種固有のボタン列でドックが高い機種は、上のバーと下のドックの間に機体が来るよう縦にもずらす */
-  else { const bc = bottomCover(), tc = topCover(), sh = (bc - tc) * 0.5; if (Math.abs(sh) > 12) camera.setViewOffset(W, H, 0, sh, W, H); else camera.clearViewOffset(); applyBand(clamp((H - bc - tc) / H, 0.3, 1)); }   /* 上のバーと下のシートの間の帯に機体が来るようずらし、帯の狭さぶん引く */
+  else { const bc = bottomCover(), tc = topCover(), sh = (bc - tc) * 0.5; if (Math.abs(sh) > 12) camera.setViewOffset(W, H, 0, sh, W, H); else camera.clearViewOffset(); applyBand(clamp((H - bc - tc) / H, D.heli && H > W ? 0.16 : 0.3, 1)); }   /* 上のバーと下のシートの間の帯に機体が来るようずらし、帯の狭さぶん引く */
   if (!narrow()) S.bandFrac = 1;
   camera.updateProjectionMatrix();
   controls.maxDistance = Math.max(camMax(), camera.position.distanceTo(controls.target), S.camSpring ? S.camSpring.p1.distanceTo(S.camSpring.q1) * 1.02 : 0);   // 飛行中の目標も含める

@@ -135,7 +135,7 @@ function pdFrame(objs, opts) {
 function frameBox(min, max, dir, margin) {
   const proxy = new THREE.Mesh(new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]), new THREE.MeshBasicMaterial({ visible: false }));
   proxy.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); scene.add(proxy);
-  pdFrame([proxy], { pull: true, min: 0.08, margin: (margin || 1.1) * (narrow() ? 0.72 : 1), dir: new THREE.Vector3(...dir).normalize() });   /* 枠決めは「注目」の最短距離に縛られない */   /* スマホは帯に合わせて引くぶん、元の余白を詰める */
+  pdFrame([proxy], { pull: true, min: 0.08, margin: (margin || 1.1) * (narrow() && !(D.heli && H > W) ? 0.72 : 1), dir: new THREE.Vector3(...dir).normalize() });   /* 枠決めは「注目」の最短距離に縛られない */   /* スマホは帯に合わせて引くぶん、元の余白を詰める */
   scene.remove(proxy); proxy.geometry.dispose();
 }
 function setSize(on, quiet) {

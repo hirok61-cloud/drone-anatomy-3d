@@ -473,7 +473,8 @@ body.print-preview #printSheet { display: block; position: fixed; inset: 0; over
 #noteCard.altc.mini #noteBody > .wt-top:first-child .wt-hud { margin-bottom: 0; }   /* WingtraRAY の離陸〜着陸は、畳んでも状態と計器（何が重さを支えているか）を残す */
 /* 画角・検知範囲・大きさ・カメラは「図の断り書き」が大事なので、畳んでも最初の説明と断り書きを2行ずつ残す */
 #noteCard.altc.mini[data-kind$="-fov"] #noteBody > p:first-of-type, #noteCard.altc.mini[data-kind$="-cams"] #noteBody > p:first-of-type, #noteCard.altc.mini[data-kind$="-sense"] #noteBody > p.caveat, #noteCard.altc.mini[data-kind$="-size"] #noteBody > p:first-child, #noteCard.altc.mini[data-kind$="-fov"] #noteBody > p.caveat, #noteCard.altc.mini[data-kind$="-cams"] #noteBody > p.caveat { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 4px 0 0; }
-#noteMini { font-size: 15px; line-height: 1; }
+#noteMini { font-size: 0; line-height: 1; position: relative; }   /* 文字の矢印は上下の位置がずれるので、線で描く */
+#noteMini::before { content: ''; position: absolute; inset: 0; margin: auto; width: 8px; height: 8px; box-sizing: border-box; border: solid currentColor; border-width: 1.8px 1.8px 0 0; transform: translateY(2px) rotate(-45deg); } #noteMini[aria-expanded=false]::before { transform: translateY(-2px) rotate(135deg); }
 /* 好きな文字を描く */
 .ds-text { display: flex; gap: 6px; margin: 8px 0 2px; }
 .ds-text input { flex: 1; min-width: 0; padding: 7px 11px; border-radius: 9px; border: 1px solid var(--hair2); background: var(--seg-bg); color: var(--ink); font: max(16px, calc(13px * var(--fs, 1)))/1.4 var(--font); min-height: var(--tap); }   /* iOS は 16px 未満の入力欄でページごと拡大する */
@@ -865,6 +866,14 @@ body.m4-ir #gl { filter: grayscale(1) contrast(1.35) brightness(.82); }
 @media (min-width: 761px) and (max-height: 520px) { body.matrice4 #m4Chips { max-width: 46vw; overflow-x: auto; scrollbar-width: none; } body.matrice4 #m4Chips::-webkit-scrollbar { display: none; } }
 /* 映像の中の小さなボタンは、見た目はそのままで押せる範囲だけ上下に広げる */
 @media (pointer: coarse) { .fpv-seg button { position: relative; } .fpv-seg button::after { content: ''; position: absolute; inset: -4px -5px; } }
+/* 自動で飛ぶ場面のカード（スマホ）: 見出し・計器・ボタンの帯で透け方が違うと継ぎ目が出るので、1枚の不透明な面にする */
+@media (max-width: 1100px) { body.alt-scene #noteCard:is([data-kind=wt-flight], [data-kind=fz-auto]) { background: linear-gradient(var(--glass-strong), var(--glass-strong)), var(--bg); } body.alt-scene #noteCard:is([data-kind=wt-flight], [data-kind=fz-auto]) .wt-top { background: none; box-shadow: none; } }
+/* 横向きのスマホ: スティックは左右の端へ。真ん中の機体に重ねない */
+@media (max-height: 480px) and (max-width: 1100px) { body:not(.fpv):not(.wt-pilot) #sticks { left: calc(16px + var(--sal)); right: calc(16px + var(--sar)); transform: none; width: auto; justify-content: space-between; align-items: flex-end; pointer-events: none; } body:not(.fpv):not(.wt-pilot) #sticks > * { pointer-events: auto; } }
+/* 背の低い縦のスマホ: 飛行の原理は、いま使っている操作の表を先に見せる */
+@media (max-width: 760px) and (max-height: 640px) and (min-height: 481px) { body.fazer #noteCard[data-kind=flight] #noteBody { display: flex; flex-direction: column; } body.fazer #noteCard[data-kind=flight] .mtab { order: -1; margin: 0 0 6px; } }
+/* 背の低い縦のスマホ: 説明を開いている間は視点の列をたたみ、機体の場所を広げる（カードを閉じると戻る） */
+@media (max-width: 760px) and (max-height: 640px) and (min-height: 481px) { body.fazer:has(#noteCard:is([data-kind^=fz-], [data-kind=flight]):not([hidden])) #viewCol { display: none; } }
 
 </style>
 
@@ -7173,7 +7182,7 @@ const bandK = () => narrow() ? 1 / (S.bandFrac || 1) : 1;
 function applyBand(bf) {
   const old = S.bandFrac; S.bandFrac = bf; if (old == null || Math.abs(bf - old) < 0.02) return;
   if ((typeof theater !== 'undefined' && theater.active) || (typeof whatif !== 'undefined' && whatif.active) || (typeof descent !== 'undefined' && descent.active) || (typeof dshow !== 'undefined' && dshow.on) || altBodyOwned()) return;   /* 台本が組んだ画には触らない（機種の場面も。カードが出て帯が狭まるたびに引くと、スマホでは機体が点になる） */
-  const k = old / bf;
+  const k = D.heli && S.fitD && H > W ? S.fitD(bf) / S.fitD(old) : old / bf;
   // 帯の高さに比例して寄せると、横に広い機体(PD6B等)は横幅が画面からはみ出す。機体全体を見ていたときは、横幅が収まる距離より寄らない
   const fitK = (d0) => { if (!D.halfSpan || k >= 1) return k; const dmin = D.halfSpan * 1.32 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(0.3, camera.aspect)); return d0 >= dmin * 0.98 ? Math.max(k, dmin / d0) : k; };
   const capK = (d0) => Math.min(fitK(d0), camera.far * 0.75 / Math.max(1e-6, d0));   /* 帯が狭まって引くときも、描画できる距離(camera.far)の内側に留める（越えると機体が描かれず真っ黒になる） */
@@ -7194,6 +7203,13 @@ function focusOn(objs, opts = {}) {
   const dtAlt = IS_ALT && !narrow();   /* パソコン幅の機種ものは、ドックの高さぶん縦を、右の視点ボタン列とラベルの分だけ横を狭めて収める */
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / bandK() * (dtAlt ? clamp((H - bottomCover() - topCover()) / H, 0.5, 1) : 1), tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(IS_ALT ? 0.4 : 0.6, camera.aspect) * (dtAlt ? 0.86 : 1);   /* 翼幅の広い機種は、縦長の画面の本当の横幅で収める */ let need = 0.05; const rel = new THREE.Vector3();   /* 縦はシートに隠れない帯の高さで見る */
   for (const q of pts) { rel.copy(q).sub(sph.center); const t = rel.dot(dir); need = Math.max(need, Math.abs(rel.dot(right)) / tanH + t, Math.abs(rel.dot(up)) / tanV + t); }
+  if (D.heli && narrow() && H > W) {   /* 縦のスマホのヘリ: 前後に長くローターが大きいので、見えている帯に縦と横のどちらかがちょうど収まる距離を測って決める（帯が変わったら applyBand が同じ式で決め直す） */
+    const tn = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), m = (opts.margin || 1.18) * (S.tab === 'fly' ? 1.14 : objs[0] === D.root ? 1.05 : 1), ctr = sph.center.clone();   /* 飛んでいる間は浮き沈みと傾きのぶん余らせる */
+    if (objs[0] === D.root && D.rotor && S.explode < 0.02) { const h = D.motors[0].group.getWorldPosition(new THREE.Vector3()); for (let i = 0; i < 8; i++) { const p = new THREE.Vector3(Math.cos(i * Math.PI / 4) * D.rotor.R, 0, Math.sin(i * Math.PI / 4) * D.rotor.R).add(h); pts.push(p); box.expandByPoint(p); } box.getCenter(ctr); ctr.y += 0.015; }   /* 回っている羽根の円まで入れる */
+    S.fitD = (bf) => { let n = 0.05; for (const q of pts) { rel.copy(q).sub(ctr); const t = rel.dot(dir); n = Math.max(n, Math.abs(rel.dot(right)) / (tn * camera.aspect) + t, Math.abs(rel.dot(up)) / (tn * bf) + t); } return n * m + 0.02; };
+    const bf = S.bandFrac = clamp((H - bottomCover() - topCover()) / H, 0.16, 1), d = clamp(S.fitD(bf), opts.min != null ? opts.min : 0.12, camera.far * 0.75);
+    flyTo(ctr.clone().addScaledVector(dir, d), ctr, 900, opts.pull !== false); return;
+  }
   const dist = clamp((need * (opts.margin || 1.18) + 0.02) * viewScale(), (opts.min != null ? opts.min : (D.focusMin || 0.12)) * viewScale(), (opts.max || 3.2) * viewScale() * bandK());
   const dur = 600 + 500 * clamp((camera.position.distanceTo(sph.center.clone().addScaledVector(dir, dist)) + controls.target.distanceTo(sph.center)) / 0.6, 0, 1);
   flyTo(sph.center.clone().addScaledVector(dir, dist), sph.center, dur, opts.pull !== false);
@@ -7203,7 +7219,7 @@ function setView(v) {
   if (v === 'inside') {
     const mo = D.motors[0]; const c = mo.group.localToWorld(new THREE.Vector3(0, 0.02, 0));
     const u = new THREE.Vector3(1, 0, 0).applyQuaternion(mo.arm.getWorldQuaternion(new THREE.Quaternion())); const tan = new THREE.Vector3(u.z, 0, -u.x); const vs = viewScale();
-    if (D.insideDir) { const b = new THREE.Box3().setFromObject(D.enginePart.obj).union(new THREE.Box3().setFromObject(D.batPart.obj)); b.min.y -= (b.max.y - b.min.y) * (narrow() ? 0.55 : 1.25); frameBox(b.min.toArray(), b.max.toArray(), D.insideDir, 0.95); return; }   /* 切り口が下の操作パネルに隠れないよう、下に余白をとる */
+    if (D.insideDir) { const b = new THREE.Box3().setFromObject(D.enginePart.obj).union(new THREE.Box3().setFromObject(D.batPart.obj)); b.min.y -= (b.max.y - b.min.y) * (!narrow() ? 1.25 : H > W ? 0.25 : 0.55); frameBox(b.min.toArray(), b.max.toArray(), D.insideDir, narrow() && H > W ? 1.12 : 0.95); return; }   /* 切り口が下の操作パネルに隠れないよう、下に余白をとる */
     if (IS_ALT) { pdFrame([mo.group, D.batPart.obj], { pull: true, margin: 1.12, dir: u.clone().multiplyScalar(0.19).addScaledVector(tan, 0.12).add(new THREE.Vector3(0, 0.14, 0)).normalize() }); return; }   /* 切ったモーターとバッテリーの両方を、カードと部品の一覧を避けた枠に収める */
     flyTo(c.clone().addScaledVector(u, 0.19 * vs).addScaledVector(tan, 0.12 * vs).add(new THREE.Vector3(0, 0.015 * vs, 0)), c, 1100);
   } else if (IS_ALT && VIEWS[v]) { const [p] = VIEWS[v]; focusOn([D.root], { dir: new THREE.Vector3(...p).normalize(), pull: true, margin: 1.12 });   /* 機種ごとに大きさが違うので、向きだけ決めて枠に収める */
@@ -7263,7 +7279,7 @@ function resize() {
   if (typeof fpv === 'object' && fpv.on) { camera.aspect = W / H; camera.clearViewOffset(); camera.updateProjectionMatrix(); S.bandFrac = 1; onResizedFpv(); if (typeof onResized === 'function') onResized(); S.aoDirty = true; return; }   /* カメラの映像は画面いっぱい。帯のずらしはしない */
   camera.aspect = narrow() ? W / H : (W - 384) / H;
   if (!narrow()) { const sh = IS_ALT ? (bottomCover() - topCover()) * 0.5 : 0; camera.setViewOffset(W - 384, H, 0, Math.abs(sh) > 12 ? sh : 0, W, H); }   /* 右パネルの分だけ左に寄せる。機種固有のボタン列でドックが高い機種は、上のバーと下のドックの間に機体が来るよう縦にもずらす */
-  else { const bc = bottomCover(), tc = topCover(), sh = (bc - tc) * 0.5; if (Math.abs(sh) > 12) camera.setViewOffset(W, H, 0, sh, W, H); else camera.clearViewOffset(); applyBand(clamp((H - bc - tc) / H, 0.3, 1)); }   /* 上のバーと下のシートの間の帯に機体が来るようずらし、帯の狭さぶん引く */
+  else { const bc = bottomCover(), tc = topCover(), sh = (bc - tc) * 0.5; if (Math.abs(sh) > 12) camera.setViewOffset(W, H, 0, sh, W, H); else camera.clearViewOffset(); applyBand(clamp((H - bc - tc) / H, D.heli && H > W ? 0.16 : 0.3, 1)); }   /* 上のバーと下のシートの間の帯に機体が来るようずらし、帯の狭さぶん引く */
   if (!narrow()) S.bandFrac = 1;
   camera.updateProjectionMatrix();
   controls.maxDistance = Math.max(camMax(), camera.position.distanceTo(controls.target), S.camSpring ? S.camSpring.p1.distanceTo(S.camSpring.q1) * 1.02 : 0);   // 飛行中の目標も含める
@@ -12805,7 +12821,7 @@ function pdFrame(objs, opts) {
 function frameBox(min, max, dir, margin) {
   const proxy = new THREE.Mesh(new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]), new THREE.MeshBasicMaterial({ visible: false }));
   proxy.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); scene.add(proxy);
-  pdFrame([proxy], { pull: true, min: 0.08, margin: (margin || 1.1) * (narrow() ? 0.72 : 1), dir: new THREE.Vector3(...dir).normalize() });   /* 枠決めは「注目」の最短距離に縛られない */   /* スマホは帯に合わせて引くぶん、元の余白を詰める */
+  pdFrame([proxy], { pull: true, min: 0.08, margin: (margin || 1.1) * (narrow() && !(D.heli && H > W) ? 0.72 : 1), dir: new THREE.Vector3(...dir).normalize() });   /* 枠決めは「注目」の最短距離に縛られない */   /* スマホは帯に合わせて引くぶん、元の余白を詰める */
   scene.remove(proxy); proxy.geometry.dispose();
 }
 function setSize(on, quiet) {
@@ -14697,8 +14713,8 @@ const fz = { act: null, variant: 'liq', radarOn: false, sizeOn: false, person: n
 const FZ_COLL0 = 5, _fzV = new THREE.Vector3(), _fzV2 = new THREE.Vector3(), _fzS = new THREE.Vector3();   // 迎え角の基準（度）。図の例
 const fzPortrait = () => narrow() && innerWidth < innerHeight;
 const fzText = (id, msg) => { const el = $(id); if (el && el.textContent !== msg) el.textContent = msg; };
-const fzFrame = (dir, margin) => pdFrame([D.root], { pull: true, margin: (margin || 1.12) * (narrow() ? 0.86 : 1), dir: new THREE.Vector3(...(dir || [-0.72, 0.34, -0.60])).normalize() });
-function fzCamTo(pos, tgt) { controls.maxDistance = Math.max(controls.maxDistance, pos.distanceTo(tgt) * 1.4); if (fzPortrait()) { S.camSpring = null; S.camInertia = null; camera.position.copy(pos); controls.target.copy(tgt); controls.update(); } else flyTo(pos, tgt, 900, false); }
+const fzFrame = (dir, margin) => pdFrame([D.root], { pull: true, margin: (margin || 1.12) * (fzPortrait() ? 0.92 : narrow() ? 0.86 : 1), dir: new THREE.Vector3(...(dir || [-0.72, 0.34, -0.60])).normalize() });
+function fzCamTo(pos, tgt) { controls.maxDistance = Math.max(controls.maxDistance, pos.distanceTo(tgt) * 1.4); if (narrow()) { S.camSpring = null; S.camInertia = null; camera.position.copy(pos); controls.target.copy(tgt); controls.update(); if (!fzPortrait()) { camera.updateMatrixWorld(); const sh = wtCardShift(_fzS); camera.position.add(sh); controls.target.add(sh); controls.update(); } } else flyTo(pos, tgt, 900, false); }
 function fzSync() { applyBody(0); D.root.updateMatrixWorld(true); }
 function fzSceneClass() { const bc = document.body.classList, was = bc.contains('alt-scene'), on = !!(fz.act && fz.act.id === 'auto'); bc.toggle('alt-scene', on); if (was !== on) setTimeout(() => { syncDockH(); resize(); }, 60); }
 
@@ -14736,11 +14752,12 @@ function fzAction(id) {
   else if (id === 'load') { a.from = fz.variant; a.to = fz.variant === 'liq' ? 'gran' : 'liq'; }
   syncBodyMode(); renderFzNote(id); syncFzChips(); fzSceneClass();
   if (id === 'auto') fzAutoStart(a);
-  else if (id === 'torque') { frameBox([-0.20, -0.06, -0.24], [0.20, 0.14, 0.40], [-0.46, 0.62, 0.70], narrow() && innerHeight < 620 ? 1.35 : 0.92); }
+  else if (id === 'torque') { frameBox([-0.20, -0.06, -0.24], [0.20, 0.14, 0.40], [-0.46, 0.62, 0.70], fzPortrait() ? 1.02 : 0.92); }
+  else if (id === 'swash' && fzPortrait()) frameBox([-0.075, -0.012, -0.075], [0.075, 0.095, 0.075], [-0.62, 0.52, -0.62], 0.84);   /* 縦の画面は、2本の揚力の矢印の先まで入れる */
   else if (id === 'swash') frameBox([-0.062, 0.0, -0.062], [0.062, 0.070, 0.062], [-0.62, 0.30, -0.70], 0.62);
-  else if (id === 'cover') frameBox([-0.16, -0.14, -0.18], [0.16, 0.06, 0.30], [-0.70, 0.46, -0.56], 0.90);
+  else if (id === 'cover') frameBox([-0.16, -0.14, -0.18], [0.16, 0.06, 0.30], [-0.70, 0.46, -0.56], fzPortrait() ? 1.08 : 0.90);
   else if (id === 'load') frameBox([-0.20, -0.16, -0.16], [0.20, 0.06, 0.14], [-0.66, 0.24, -0.70], 1.12);
-  else if (id === 'lamp') frameBox([-0.10, -0.155, 0.02], [0.10, -0.03, 0.14], [0.30, 0.24, 0.92], 1.15);
+  else if (id === 'lamp') frameBox([-0.10, -0.155, 0.02], [0.10, -0.03, 0.14], [0.30, 0.24, 0.92], fzPortrait() ? 1.5 : 1.15);
 }
 function fzEnd(a) {   // 場面の後片付け（止めたときと、終わりまで進んだときで共通）
   for (const mo of D.motors) { mo.rpmTarget = null; mo.rpmRate = null; }
@@ -14765,7 +14782,7 @@ function fzOverlays(id, quiet) {
   if (id) {
     if (S.explode > 0.02) setExplode(0); if (S.power > 0) setPower(0, true); renderFzNote(id);
     if (id === 'radar') frameBox([-0.22, -0.16, -0.78], [0.22, 0.10, 1.04], [-0.84, 0.36, -0.30], 1.02);
-    else { if (fz.person.userData.face) fz.person.userData.face(-0.9, -0.8); pdFrame([D.root, fz.person, fz.ghost], { pull: true, margin: 1.1, dir: new THREE.Vector3(-0.74, 0.28, -0.60).normalize() }); }
+    else { if (fz.person.userData.face) fz.person.userData.face(-0.9, -0.8); pdFrame([D.root, fz.person, fz.ghost], { pull: true, margin: fzPortrait() ? 1.0 : narrow() ? 0.78 : 1.1, dir: new THREE.Vector3(-0.74, 0.28, -0.60).normalize() }); }
   } else { if (['fz-radar', 'fz-size'].includes($('#noteCard').dataset.kind)) renderNote(null); if (!quiet && was) focusOn([D.root], { pull: true }); }
 }
 // 液剤⇔粒剤。付けていない側の部品は隠す
@@ -14777,6 +14794,7 @@ function fzSetVariant(v) {
 }
 function syncFzChips() {
   for (const b of $$('[data-fz]')) { const id = b.dataset.fz, on = id === 'radar' ? fz.radarOn : id === 'size' ? fz.sizeOn : !!(fz.act && fz.act.id === id);
+    if (on && !b.classList.contains('on') && b.offsetParent) { const r = b.parentElement; r.scrollTo({ left: b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' }); }   /* 横に送るボタン列で、いま動いている場面が端に隠れないように */
     b.classList.toggle('on', on); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on)); if (id === 'load') b.textContent = fz.variant === 'liq' ? '粒剤に付け替え' : '液剤に付け替え'; }
 }
 
@@ -14871,7 +14889,7 @@ function stepFzAuto(a, dt) {
   if (FZ_WAIT[a.ph] != null) {   // 待っていれば、つまみがひとりでに動いて進む
     const r = $('#fzSwipe'), idle = !a.touch || performance.now() - a.touch > 2500; if (idle && a.u > 2.6) { const k = clamp((a.u - 2.6) / 0.9, 0, 1); if (r) r.value = Math.round(k * 100); if (k >= 1) { fzSwipeDone(); } } }
   switch (a.ph) {
-    case 'ready': rpm = 0; msg = '飛行の準備ができました。測位・薬剤・燃料・機体の状態を確かめます'; break;
+    case 'ready': rpm = 0; msg = '準備完了。測位・薬剤・燃料を確かめます'; break;
     case 'spin': rpm = HOVER_RPM * E(a.u / 2.2); rate = 5; msg = 'エンジンを始動し、ローターを決まった回転数まで上げます'; if (a.u > 2.8) fzPhase(a, 'climb'); break;
     case 'climb': msg = 'まっすぐ上昇（図では4 mまで）'; if (mv(3.0, 0, F.H1, 0)) fzPhase(a, 'high'); break;
     case 'high': msg = 'その場でホバリング。次のスワイプで散布を始めます'; break;
@@ -14893,9 +14911,9 @@ function stepFzAuto(a, dt) {
   body.px = a.x; body.py = a.y; body.pz = a.z; body.yaw = a.yaw; body.vyF = 0; body.v.set(vx, vy, vz); a.spd = Math.hypot(vx, vz);
   fz.want = { coll: a.y > 0.001 || a.ph === 'climb' ? clamp(vy * 6, -2, 2) + 1.2 * (1 / Math.cos(Math.hypot(body.tx, body.tz)) - 1) * 5 : -4, fwd: af / g * 8, right: ar / g * 8, tail: clamp(-fzAng(a.yaw - yw) * idt * 0.5, -1, 1) };
   fzDrops(ds, spray); D.X.ledPanel.emissiveIntensity = a.ph === 'ready' ? 0.25 : 2.2;
-  a.hudT = (a.hudT || 0) - dt; if (a.hudT <= 0) { a.hudT = 0.12; fzText('#fzState', msg); fzText('#fzSpd', `${Math.round(a.spd / FZ_K * 3.6)} km/h`); fzText('#fzAlt', `${(a.y / FZ_K).toFixed(1)} m`); fzText('#fzSpray', spray ? '散布中' : '切'); fzText('#fzArea', `${a.area.toFixed(1)} a`); }
+  a.hudT = (a.hudT || 0) - dt; if (a.hudT <= 0) { a.hudT = 0.12; if (fzPortrait()) a.farK = clamp(0.44 * innerHeight / Math.max(60, $('#dock').getBoundingClientRect().top - $('#noteCard').getBoundingClientRect().bottom), 1, 1.4);   /* 背の低い画面は、カードとドックの間が狭いぶん引く */ fzText('#fzState', msg); fzText('#fzSpd', `${Math.round(a.spd / FZ_K * 3.6)} km/h`); fzText('#fzAlt', `${(a.y / FZ_K).toFixed(1)} m`); fzText('#fzSpray', spray ? '散布中' : '切'); fzText('#fzArea', `${a.area.toFixed(1)} a`); }
   if (!S.camSpring) { const sh = wtCardShift(_fzS); const pt = fzPortrait(); if (pt) wtBandShiftV(sh, a, dt, 0.12); const tgt = _fzV.set(a.x, a.y * 0.8, a.z).add(sh), prev = _fzV2.copy(controls.target); controls.target.lerp(tgt, 1 - Math.exp(-dt * (pt ? 8 : 4)));
-    camera.position.addScaledVector(prev.sub(controls.target).negate(), pt ? 0.92 : 0.86); { const wantD = a.ph === 'ready' || a.ph === 'spin' || a.ph === 'stop' ? 1.75 : a.ph === 'spray' ? 3.0 : 2.5, d = camera.position.distanceTo(controls.target), nd = d + (wantD * (pt ? 1.35 : 1) - d) * (1 - Math.exp(-dt * 0.9)); if (!a.zoomed) camera.position.sub(controls.target).multiplyScalar(nd / Math.max(d, 1e-3)).add(controls.target); } if (camera.position.y < 0.05) camera.position.y = 0.05; }
+    camera.position.addScaledVector(prev.sub(controls.target).negate(), pt ? 0.92 : 0.86); { const wantD = a.ph === 'ready' || a.ph === 'spin' || a.ph === 'stop' ? 1.75 : a.ph === 'spray' ? 3.0 : 2.5, d = camera.position.distanceTo(controls.target), nd = d + (wantD * (pt ? 1.35 * (a.farK || 1) : 1) - d) * (1 - Math.exp(-dt * 0.9)); if (!a.zoomed) camera.position.sub(controls.target).multiplyScalar(nd / Math.max(d, 1e-3)).add(controls.target); } if (camera.position.y < 0.05) camera.position.y = 0.05; }
   if (a.fin) { a.step = 4; fzStepUI(a); fz.act = null; fzEnd(a); syncBodyMode(); syncFzChips(); fzSceneClass(); fzText('#fzState', '着陸しました（もう一度で最初から）'); fzSync(); focusOn([D.root], { pull: true }); }
 }
 

@@ -7,8 +7,8 @@ const fz = { act: null, variant: 'liq', radarOn: false, sizeOn: false, person: n
 const FZ_COLL0 = 5, _fzV = new THREE.Vector3(), _fzV2 = new THREE.Vector3(), _fzS = new THREE.Vector3();   // 迎え角の基準（度）。図の例
 const fzPortrait = () => narrow() && innerWidth < innerHeight;
 const fzText = (id, msg) => { const el = $(id); if (el && el.textContent !== msg) el.textContent = msg; };
-const fzFrame = (dir, margin) => pdFrame([D.root], { pull: true, margin: (margin || 1.12) * (narrow() ? 0.86 : 1), dir: new THREE.Vector3(...(dir || [-0.72, 0.34, -0.60])).normalize() });
-function fzCamTo(pos, tgt) { controls.maxDistance = Math.max(controls.maxDistance, pos.distanceTo(tgt) * 1.4); if (fzPortrait()) { S.camSpring = null; S.camInertia = null; camera.position.copy(pos); controls.target.copy(tgt); controls.update(); } else flyTo(pos, tgt, 900, false); }
+const fzFrame = (dir, margin) => pdFrame([D.root], { pull: true, margin: (margin || 1.12) * (fzPortrait() ? 0.92 : narrow() ? 0.86 : 1), dir: new THREE.Vector3(...(dir || [-0.72, 0.34, -0.60])).normalize() });
+function fzCamTo(pos, tgt) { controls.maxDistance = Math.max(controls.maxDistance, pos.distanceTo(tgt) * 1.4); if (narrow()) { S.camSpring = null; S.camInertia = null; camera.position.copy(pos); controls.target.copy(tgt); controls.update(); if (!fzPortrait()) { camera.updateMatrixWorld(); const sh = wtCardShift(_fzS); camera.position.add(sh); controls.target.add(sh); controls.update(); } } else flyTo(pos, tgt, 900, false); }
 function fzSync() { applyBody(0); D.root.updateMatrixWorld(true); }
 function fzSceneClass() { const bc = document.body.classList, was = bc.contains('alt-scene'), on = !!(fz.act && fz.act.id === 'auto'); bc.toggle('alt-scene', on); if (was !== on) setTimeout(() => { syncDockH(); resize(); }, 60); }
 
@@ -46,11 +46,12 @@ function fzAction(id) {
   else if (id === 'load') { a.from = fz.variant; a.to = fz.variant === 'liq' ? 'gran' : 'liq'; }
   syncBodyMode(); renderFzNote(id); syncFzChips(); fzSceneClass();
   if (id === 'auto') fzAutoStart(a);
-  else if (id === 'torque') { frameBox([-0.20, -0.06, -0.24], [0.20, 0.14, 0.40], [-0.46, 0.62, 0.70], narrow() && innerHeight < 620 ? 1.35 : 0.92); }
+  else if (id === 'torque') { frameBox([-0.20, -0.06, -0.24], [0.20, 0.14, 0.40], [-0.46, 0.62, 0.70], fzPortrait() ? 1.02 : 0.92); }
+  else if (id === 'swash' && fzPortrait()) frameBox([-0.075, -0.012, -0.075], [0.075, 0.095, 0.075], [-0.62, 0.52, -0.62], 0.84);   /* 縦の画面は、2本の揚力の矢印の先まで入れる */
   else if (id === 'swash') frameBox([-0.062, 0.0, -0.062], [0.062, 0.070, 0.062], [-0.62, 0.30, -0.70], 0.62);
-  else if (id === 'cover') frameBox([-0.16, -0.14, -0.18], [0.16, 0.06, 0.30], [-0.70, 0.46, -0.56], 0.90);
+  else if (id === 'cover') frameBox([-0.16, -0.14, -0.18], [0.16, 0.06, 0.30], [-0.70, 0.46, -0.56], fzPortrait() ? 1.08 : 0.90);
   else if (id === 'load') frameBox([-0.20, -0.16, -0.16], [0.20, 0.06, 0.14], [-0.66, 0.24, -0.70], 1.12);
-  else if (id === 'lamp') frameBox([-0.10, -0.155, 0.02], [0.10, -0.03, 0.14], [0.30, 0.24, 0.92], 1.15);
+  else if (id === 'lamp') frameBox([-0.10, -0.155, 0.02], [0.10, -0.03, 0.14], [0.30, 0.24, 0.92], fzPortrait() ? 1.5 : 1.15);
 }
 function fzEnd(a) {   // 場面の後片付け（止めたときと、終わりまで進んだときで共通）
   for (const mo of D.motors) { mo.rpmTarget = null; mo.rpmRate = null; }
@@ -75,7 +76,7 @@ function fzOverlays(id, quiet) {
   if (id) {
     if (S.explode > 0.02) setExplode(0); if (S.power > 0) setPower(0, true); renderFzNote(id);
     if (id === 'radar') frameBox([-0.22, -0.16, -0.78], [0.22, 0.10, 1.04], [-0.84, 0.36, -0.30], 1.02);
-    else { if (fz.person.userData.face) fz.person.userData.face(-0.9, -0.8); pdFrame([D.root, fz.person, fz.ghost], { pull: true, margin: 1.1, dir: new THREE.Vector3(-0.74, 0.28, -0.60).normalize() }); }
+    else { if (fz.person.userData.face) fz.person.userData.face(-0.9, -0.8); pdFrame([D.root, fz.person, fz.ghost], { pull: true, margin: fzPortrait() ? 1.0 : narrow() ? 0.78 : 1.1, dir: new THREE.Vector3(-0.74, 0.28, -0.60).normalize() }); }
   } else { if (['fz-radar', 'fz-size'].includes($('#noteCard').dataset.kind)) renderNote(null); if (!quiet && was) focusOn([D.root], { pull: true }); }
 }
 // 液剤⇔粒剤。付けていない側の部品は隠す
@@ -87,6 +88,7 @@ function fzSetVariant(v) {
 }
 function syncFzChips() {
   for (const b of $$('[data-fz]')) { const id = b.dataset.fz, on = id === 'radar' ? fz.radarOn : id === 'size' ? fz.sizeOn : !!(fz.act && fz.act.id === id);
+    if (on && !b.classList.contains('on') && b.offsetParent) { const r = b.parentElement; r.scrollTo({ left: b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: reduceMotion ? 'auto' : 'smooth' }); }   /* 横に送るボタン列で、いま動いている場面が端に隠れないように */
     b.classList.toggle('on', on); if (b.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', String(on)); if (id === 'load') b.textContent = fz.variant === 'liq' ? '粒剤に付け替え' : '液剤に付け替え'; }
 }
 
@@ -181,7 +183,7 @@ function stepFzAuto(a, dt) {
   if (FZ_WAIT[a.ph] != null) {   // 待っていれば、つまみがひとりでに動いて進む
     const r = $('#fzSwipe'), idle = !a.touch || performance.now() - a.touch > 2500; if (idle && a.u > 2.6) { const k = clamp((a.u - 2.6) / 0.9, 0, 1); if (r) r.value = Math.round(k * 100); if (k >= 1) { fzSwipeDone(); } } }
   switch (a.ph) {
-    case 'ready': rpm = 0; msg = '飛行の準備ができました。測位・薬剤・燃料・機体の状態を確かめます'; break;
+    case 'ready': rpm = 0; msg = '準備完了。測位・薬剤・燃料を確かめます'; break;
     case 'spin': rpm = HOVER_RPM * E(a.u / 2.2); rate = 5; msg = 'エンジンを始動し、ローターを決まった回転数まで上げます'; if (a.u > 2.8) fzPhase(a, 'climb'); break;
     case 'climb': msg = 'まっすぐ上昇（図では4 mまで）'; if (mv(3.0, 0, F.H1, 0)) fzPhase(a, 'high'); break;
     case 'high': msg = 'その場でホバリング。次のスワイプで散布を始めます'; break;
@@ -203,9 +205,9 @@ function stepFzAuto(a, dt) {
   body.px = a.x; body.py = a.y; body.pz = a.z; body.yaw = a.yaw; body.vyF = 0; body.v.set(vx, vy, vz); a.spd = Math.hypot(vx, vz);
   fz.want = { coll: a.y > 0.001 || a.ph === 'climb' ? clamp(vy * 6, -2, 2) + 1.2 * (1 / Math.cos(Math.hypot(body.tx, body.tz)) - 1) * 5 : -4, fwd: af / g * 8, right: ar / g * 8, tail: clamp(-fzAng(a.yaw - yw) * idt * 0.5, -1, 1) };
   fzDrops(ds, spray); D.X.ledPanel.emissiveIntensity = a.ph === 'ready' ? 0.25 : 2.2;
-  a.hudT = (a.hudT || 0) - dt; if (a.hudT <= 0) { a.hudT = 0.12; fzText('#fzState', msg); fzText('#fzSpd', `${Math.round(a.spd / FZ_K * 3.6)} km/h`); fzText('#fzAlt', `${(a.y / FZ_K).toFixed(1)} m`); fzText('#fzSpray', spray ? '散布中' : '切'); fzText('#fzArea', `${a.area.toFixed(1)} a`); }
+  a.hudT = (a.hudT || 0) - dt; if (a.hudT <= 0) { a.hudT = 0.12; if (fzPortrait()) a.farK = clamp(0.44 * innerHeight / Math.max(60, $('#dock').getBoundingClientRect().top - $('#noteCard').getBoundingClientRect().bottom), 1, 1.4);   /* 背の低い画面は、カードとドックの間が狭いぶん引く */ fzText('#fzState', msg); fzText('#fzSpd', `${Math.round(a.spd / FZ_K * 3.6)} km/h`); fzText('#fzAlt', `${(a.y / FZ_K).toFixed(1)} m`); fzText('#fzSpray', spray ? '散布中' : '切'); fzText('#fzArea', `${a.area.toFixed(1)} a`); }
   if (!S.camSpring) { const sh = wtCardShift(_fzS); const pt = fzPortrait(); if (pt) wtBandShiftV(sh, a, dt, 0.12); const tgt = _fzV.set(a.x, a.y * 0.8, a.z).add(sh), prev = _fzV2.copy(controls.target); controls.target.lerp(tgt, 1 - Math.exp(-dt * (pt ? 8 : 4)));
-    camera.position.addScaledVector(prev.sub(controls.target).negate(), pt ? 0.92 : 0.86); { const wantD = a.ph === 'ready' || a.ph === 'spin' || a.ph === 'stop' ? 1.75 : a.ph === 'spray' ? 3.0 : 2.5, d = camera.position.distanceTo(controls.target), nd = d + (wantD * (pt ? 1.35 : 1) - d) * (1 - Math.exp(-dt * 0.9)); if (!a.zoomed) camera.position.sub(controls.target).multiplyScalar(nd / Math.max(d, 1e-3)).add(controls.target); } if (camera.position.y < 0.05) camera.position.y = 0.05; }
+    camera.position.addScaledVector(prev.sub(controls.target).negate(), pt ? 0.92 : 0.86); { const wantD = a.ph === 'ready' || a.ph === 'spin' || a.ph === 'stop' ? 1.75 : a.ph === 'spray' ? 3.0 : 2.5, d = camera.position.distanceTo(controls.target), nd = d + (wantD * (pt ? 1.35 * (a.farK || 1) : 1) - d) * (1 - Math.exp(-dt * 0.9)); if (!a.zoomed) camera.position.sub(controls.target).multiplyScalar(nd / Math.max(d, 1e-3)).add(controls.target); } if (camera.position.y < 0.05) camera.position.y = 0.05; }
   if (a.fin) { a.step = 4; fzStepUI(a); fz.act = null; fzEnd(a); syncBodyMode(); syncFzChips(); fzSceneClass(); fzText('#fzState', '着陸しました（もう一度で最初から）'); fzSync(); focusOn([D.root], { pull: true }); }
 }
 
